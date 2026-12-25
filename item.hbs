@@ -1,0 +1,38 @@
+<div class="arm4-book item-book" data-item-type="{{type}}">
+  <header>
+    <div class="emblem" role="img" aria-label="Ars Magica"></div>
+    <div class="identity">
+      <small>Ars Magica &nbsp; ✦ &nbsp; {{label}}</small>
+      <input aria-label="Name" name="name" required value="{{name}}">
+    </div>
+    {{#if img}}<img src="{{img}}" alt="Item icon" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>{{/if}}
+  </header>
+  <div class="folio">
+    {{#if armorInfo}}
+    <div class="condition-summary" data-armor-info>{{armorInfo}}</div>
+    <small>Enter base Load and Protection. Each reinforcement point adds one Protection and one Load, up to twice base Protection. Cuirass applies to Hauberks only. Set Helmet worn to No to remove the Perception penalty.</small>
+    {{/if}}
+    {{#each sections}}
+      <h3>{{title}}</h3>
+      <div class="item-fields">
+      {{#each fields}}
+        <label {{#if multiline}}class="wide"{{/if}}>{{label}}
+        {{#if options}}
+          <select name="system.{{key}}">
+            <option value="">—</option>
+            {{#each options}}<option {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        {{else if multiline}}
+          <textarea name="system.{{key}}" rows="3">{{value}}</textarea>
+          {{#if hint}}<span class="modifier-hint">{{hint}}</span>{{/if}}
+        {{else if step}}
+          <input type="number" step="{{step}}" {{#if notApplicable}}placeholder="n/a"{{/if}} {{#if min includeZero=true}}min="{{min}}"{{/if}} {{#if max includeZero=true}}max="{{max}}"{{/if}} name="system.{{key}}" value="{{value}}">
+        {{else}}
+          <input name="system.{{key}}" value="{{value}}">
+        {{/if}}
+        </label>
+      {{/each}}
+      </div>
+    {{/each}}
+  </div>
+</div>

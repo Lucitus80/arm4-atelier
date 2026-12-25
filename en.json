@@ -1,0 +1,20 @@
+{
+  "TYPES": {
+    "Actor": {
+      "magus": "Magus",
+      "companion": "Companion",
+      "grog": "Grog"
+    },
+    "Item": {
+      "ability": "Ability",
+      "virtue": "Virtue",
+      "flaw": "Flaw",
+      "weapon": "Weapon",
+      "armor": "Armor",
+      "equipment": "Equipment",
+      "spell": "Spell",
+      "reputation": "Reputation",
+      "personality": "Personality Trait"
+    }
+  }
+}
