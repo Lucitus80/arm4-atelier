@@ -1,3 +1,4 @@
+import {heatWard} from "./spell-state.mjs";
 import {body,fatigue as fatigueLevels,traits} from "./layout.mjs";
 import {resolveCheck,confidenceCheck,condition,conditionEffects,burden,defenses,rollEffects,resultCard} from "./rolls.mjs";
 import {compareDamage} from "./armor.mjs";
@@ -52,7 +53,9 @@ export async function resolvePeril(actor,o,d10){
     const result=await resolveCheck({mode,bonuses:[bonus(kind==="fall"?"Height":kind==="fire"?"Heat":"Damage",value)]},d10);
     logs.push({label:hazards[kind],result});
     const total=Math.max(0,result.total*factor);
-    const comparison=compareDamage(scores,total,o.soak||0,coverage);
+    const ward=kind==="fire"?heatWard(actor,value):{bonus:0};
+    if(ward.immune){notes.push("Heat ward stops the flames.");return;}
+    const comparison=compareDamage(scores,total,(o.soak||0)+ward.bonus,coverage);
     notes.push("Damage "+result.total+" × "+factor+" = "+total+" · Protection "+comparison.protection+
       " · Soak "+comparison.soak+" · Excess "+comparison.excess);
     bodyLoss=comparison.loss;

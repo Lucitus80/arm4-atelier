@@ -1,0 +1,168 @@
+<div class="arm4-book">
+  <header><div class="emblem" role="img" aria-label="Ars Magica"></div>
+    {{#if img}}<img src="{{img}}" alt="Portrait" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+    {{else}}<div class="crest" aria-hidden="true">⚜</div>{{/if}}
+    <div class="identity">
+      <small>Ars Magica &nbsp; ✦ &nbsp; Fourth Edition &nbsp; ✦ &nbsp; {{role}}</small>
+      <input aria-label="Name" name="name" required value="{{name}}">
+      <div class="pair">
+        {{#if magus}}<label>House<input name="system.house" value="{{s.house}}"></label>{{/if}}
+        <label>Covenant<input name="system.covenant" value="{{s.covenant}}"></label>
+      </div>
+    </div>
+  </header>
+  <nav aria-label="Character sheet sections">{{#each tabs}}
+    <button type="button" data-action="folioPage" data-page="{{key}}" aria-pressed="{{active}}">{{label}}</button>
+  {{/each}}</nav>
+  <div class="folio">
+    {{#each tabs}}
+    <section data-panel="{{key}}" {{#unless active}}hidden{{/unless}}>
+      {{#if profile}}
+      <div class="details">
+        <label>Player<input name="system.player" value="{{../s.player}}"></label>
+        <label>Saga<input name="system.saga" value="{{../s.saga}}"></label>
+        <label>Gender<input name="system.gender" value="{{../s.gender}}"></label>
+        <label>Age<input name="system.age" value="{{../s.age}}"></label>
+        <label>Year Born<input name="system.born" value="{{../s.born}}"></label>
+        <label>Year<input name="system.year" value="{{../s.year}}"></label>
+      </div>
+      <div class="register aura-strip"><strong data-aura>{{../aura}}</strong>
+        {{#if @root.editable}}<button type="button" data-action="realms">Auras &amp; Regiones</button>{{/if}}</div>
+      <div class="register effect-strip"><span data-spell-summary>{{../spellSummary}}</span>
+      {{#if @root.editable}}<button type="button" data-action="spellEffects">Spell Effects</button>{{/if}}</div>
+      <div class="columns">
+        <div>
+          <h3>Characteristics
+            {{#if @root.editable}}<button type="button" class="roll-entry" data-action="rollCheck" title="General roll" aria-label="General roll"><img src="icons/svg/d10-grey.svg" alt=""></button>{{/if}}
+          </h3>
+          <div class="line legend"><span>Characteristic</span><span>Specialty</span><span>Score</span></div>
+          {{#each ../traits}}
+          <div class="line"><span class="trait-label">
+            {{#if @root.editable}}<button type="button" class="roll-entry" data-action="rollCheck" data-trait="{{key}}" title="Roll {{label}}" aria-label="Roll {{label}}"><img src="icons/svg/d10-grey.svg" alt=""></button>{{/if}}
+            {{label}}</span>
+            <input aria-label="{{label}} Specialty" name="system.traits.{{key}}.specialty" value="{{specialty}}">
+            <input aria-label="{{label}}" name="system.traits.{{key}}.score" value="{{score}}" type="number" step="1">
+          </div>
+          {{/each}}
+        </div>
+        <div>
+          <h3>Condition</h3>
+          <div class="register load-line"><span>Protection <b data-defense="protection">{{../defense.protection}}</b></span>
+            <span>Soak <b data-defense="soak">{{../defense.soak}}</b></span>
+            {{#if @root.editable}}<button type="button" data-action="soak">Damage</button>{{/if}}
+          </div>
+          <div class="load-line">Load <b data-burden="load">{{../burden.load}}</b> Encumbrance <b data-burden="enc">{{../burden.enc}}</b></div>
+          {{#each ../tracks}}
+          <label>{{label}}<select name="system.{{key}}" data-dtype="Number">
+            {{#each options}}<option value="{{i}}" {{#if chosen}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select></label>
+          {{/each}}
+          <div class="condition-summary" aria-live="polite">{{../condition.summary}}</div>
+          <div class="rest-progress">{{../progress}}</div>
+          <div class="peril-status">{{../perils}}</div>
+          {{#if @root.editable}}<div class="register rest-buttons"><button type="button" data-action="rollCheck" data-fatigue>Fatigue test</button>
+            <button type="button" data-action="recovery">Rest &amp; Healing</button>
+            <button type="button" data-action="perils">Other Perils</button>
+            <button type="button" data-action="resist">Resist Magic</button></div>{{/if}}
+          <h3>Personal Scores</h3>
+          <div class="metrics">
+            <label title="Permanent Confidence, including temporarily lost points">Confidence<input type="number" min="0" name="system.confidence" value="{{../s.confidence}}"></label>
+            <label title="Available Confidence. Restore temporarily lost points here after recovery.">Current Score<input type="number" min="0" name="system.current" value="{{../s.current}}"></label>
+            <label>Size<input type="number" name="system.size" value="{{../s.size}}"></label>
+            <label>Decrepitude<input type="number" min="0" name="system.decrepitude" value="{{../s.decrepitude}}"></label>
+          </div>
+          <div class="age-summary">{{../ageSummary}}</div>
+          {{#if @root.editable}}<div class="register"><button type="button" data-action="aging">Aging &amp; Decrepitude</button></div>{{/if}}
+        </div>
+      </div>
+      {{else if magic}}
+      <div class="casting-panel register">
+        <div class="register-title"><h3>Casting Totals</h3>
+          {{#if @root.editable}}<button type="button" data-action="cast">Cast spontaneous spell</button>{{/if}}
+        </div>
+        <div class="aura-strip"><strong data-aura>{{../aura}}</strong>
+          {{#if @root.editable}}<button type="button" data-action="realms">Auras &amp; Regiones</button>{{/if}}</div>
+        <div class="register-title ward-line"><strong data-vis>{{../casting.vis}}</strong>
+          {{#if @root.editable}}<button type="button" data-action="vis">Raw Vis</button>{{/if}}
+        </div>
+        <div class="casting-pair">
+          <label>Technique<select data-cast-art="technique">{{#each ../casting.techniques}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}} {{score}}</option>{{/each}}</select></label>
+          <label>Form<select data-cast-art="form">{{#each ../casting.forms}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}} {{score}}</option>{{/each}}</select></label>
+        </div>
+        <div class="casting-bases">{{#each ../casting.totals}}<span>{{kind}} <b data-base="{{kind}}">{{value}}</b></span>{{/each}}</div>
+        <div class="casting-hint">Before the die and spell-specific modifiers. Cast learned spells from the Grimoire.</div>
+        <div class="register-title ward-line"><strong data-parma>{{../casting.parma}}</strong>
+          {{#if @root.editable}}<button type="button" data-action="parma">Parma Magica</button>
+          <button type="button" data-action="resist">Resist Magic</button>{{/if}}
+        </div>
+      </div>
+      <div class="columns arts">{{#each ../groups}}
+        <div><h3>{{title}}</h3>
+        <div class="line legend"><span>Art</span><span>Score</span><span>XP</span></div>
+        {{#each rows}}<div class="line"><span>{{key}}</span>
+          <input type="number" min="0" aria-label="{{key}}" name="system.arts.{{key}}.score" value="{{score}}">
+          <input type="number" min="0" aria-label="{{key}} XP" name="system.arts.{{key}}.xp" value="{{xp}}">
+        </div>{{/each}}</div>
+      {{/each}}</div>
+      {{/if}}
+      {{#if gear}}
+      <h3>Armor &amp; Soak</h3>
+      <div class="register load-line">
+        <span>Protection <b data-defense="protection">{{../defense.protection}}</b></span>
+        <span>Soak <b data-defense="soak">{{../defense.soak}}</b></span>
+        {{#if @root.editable}}<button type="button" data-action="soak">Compare damage</button>{{/if}}
+      </div>
+      <div class="defense-summary" data-defense="detail">{{../defense.detail}}</div>
+      <h3>Encumbrance</h3>
+      <div class="load-line">
+        <span>Raw Load <b data-burden="raw">{{../burden.raw}}</b></span>
+        <span>Total Load <b data-burden="load">{{../burden.load}}</b></span>
+        <span>Strength <b data-burden="strength">{{../burden.strength}}</b></span>
+        <span>ENC <b data-burden="enc">{{../burden.enc}}</b></span>
+        <label>Mounted<select name="system.mounted"><option>No</option><option {{#if ../burden.mounted}}selected{{/if}}>Yes</option></select></label>
+      </div>
+      <small>Weapons and armor count when Equipped is Yes or Carried. Other equipment counts when Carried is Yes.</small>
+      {{/if}}
+      {{#each entries}}
+      <div class="register" data-kind="{{type}}">
+        <div class="register-title">
+          <h3>{{title}}</h3>
+          {{#if @root.editable}}<button type="button" data-action="addEntry" data-type="{{type}}">+ Add {{label}}</button>{{/if}}
+        </div>
+        <div class="entry-list">
+          {{#each rows}}
+          <div class="entry" {{#if description}}title="{{description}}"{{/if}}>
+            {{#if rollType}}
+            <button type="button" class="roll-entry" data-roll-type="{{rollType}}" data-id="{{id}}"
+              {{#if canRoll}}data-action="{{#if spell}}cast{{else}}rollCheck{{/if}}" {{#unless @root.editable}}disabled{{/unless}} aria-label="Roll {{name}}" title="Roll {{name}}"
+              {{else}}disabled aria-label="Roll {{name}} (not yet available)" title="Rolling is not yet available"{{/if}}>
+              <img src="icons/svg/d10-grey.svg" alt="">
+            </button>
+            {{/if}}
+            <img class="entry-icon" src="{{img}}" alt="">
+            <button type="button" class="entry-name" data-action="openEntry" data-id="{{id}}" {{#if description}}aria-description="{{description}}"{{/if}}>{{name}}</button>
+            <span>{{detail}}</span>
+            {{#if ability}}
+            <div class="ability-values">
+              <label>Score<input type="number" aria-label="{{name}} Score" value="{{score}}" placeholder="—" readonly></label>
+              <label>Experience<input type="number" aria-label="{{name}} Experience" value="{{xp}}" placeholder="—"
+                min="0" step="1" data-ability-xp="{{id}}" {{#unless @root.editable}}readonly{{/unless}}></label>
+            </div>
+            {{/if}}
+            {{#if @root.editable}}
+            <button type="button" class="edit-entry" data-action="openEntry" data-id="{{id}}" aria-label="Edit {{name}}" title="Edit {{name}}">✎</button>
+            <button type="button" data-action="removeEntry" data-id="{{id}}" aria-label="Remove {{name}}">Remove</button>
+            {{/if}}
+          </div>
+          {{/each}}
+        </div>
+      </div>
+      {{/each}}
+      <h3>Notes</h3>
+      <div class="notes">{{#each notes}}
+        <label>{{title}}<textarea name="system.notes.{{id}}" rows="5">{{text}}</textarea></label>
+      {{/each}}</div>
+    </section>
+    {{/each}}
+  </div>
+</div>

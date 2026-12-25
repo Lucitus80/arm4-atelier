@@ -2,6 +2,25 @@
 
 This file tracks every released version of arm4-atelier, newest first. Add one entry for each release, including patch releases. The separate ars-magica-4e prototype has its own history.
 
+## 0.4.6 — Extended spell effects
+
+- Configured [Lucitus80/arm4-atelier](https://github.com/Lucitus80/arm4-atelier) as the default GitHub release destination.
+- Added a GitHub release workflow, a standalone Foundry installer, stable manifest links and a private HTTPS build. See the [release guide](RELEASE.md).
+
+- Expanded dedicated handling from 47 to 184 core spells. This includes the 25 former standalone resistance presets. The [spell index](Spell-effects.md) lists all 356 entries and identifies the 172 requiring manual adjudication.
+- Added conditional and repeated checks for entanglement, drowning, shock, transformations, disease, confusion, fear, memory, poisons, fire and other hazards. Added separate direct-hit and secondary outcomes.
+- Linked effects to derived Characteristics, movement, swimming, botch dice, silent casting, recovery and temporary suppression. Added active spell selection for dispels and level comparisons for wards and Vim magic.
+- Added circumstance, Personality Trait and spell-specific inputs. The acting sheet records follow-up checks. Cross-character updates, combat and narrative decisions still require table coordination.
+- Extended the offline preview and verified all listed profile variants with deterministic dice. Added browser coverage for casting and repeating a Finesse check.
+
+## 0.4.5 — Spell targets and effects
+
+- Added Foundry target selection, range and area checks, aiming modifiers per recipient, Ring checks and separate hits for multiple casting. Learned General spell levels stay fixed.
+- Added effect resolution to Resist Magic with separate defenses per character, duplicate hit protection and manual overrides.
+- Added 47 spell profiles and 25 additional natural resistance presets. The other 284 spells use their descriptions and manual adjudication.
+- Added Spell Effects for recurring checks, timed modifiers, temporary healing and manual expiry events.
+- Updated the offline preview and added automated checks for targeting, resolution and expiry.
+
 ## 0.4.4 — Core spell compendiums
 
 - Added 356 editable English spells in ten Form packs with five Technique folders each. Checked all titles against both spell index pages.

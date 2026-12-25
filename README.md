@@ -1,8 +1,12 @@
-# Ars Magica IV · Atelier 0.4.4
+# Ars Magica IV · Atelier 0.4.6
 
 Unofficial Fourth Edition game system for Foundry VTT 14. See the [complete changelog](changelog.md) for all releases. The interface uses English. Headings use Old English Text MT when available and local fallback fonts otherwise.
 
 ## Install and preview
+
+After publication, install from `https://github.com/Lucitus80/arm4-atelier/releases/latest/download/system.json`.
+
+For GitHub installation, updates and private hosting, see the [release guide](RELEASE.md). In Foundry Setup choose **Game Systems → Install System** and use the manifest URL from the published release. The installation ZIP contains system.json at its root. The separate offline bundle described below includes a parent directory and a browser preview.
 
 This local build and preview include English text from the supplied Fourth Edition book. Keep this edition for your own table. When updating, close Foundry, back up the installed system outside Data/systems and replace the package as a whole. Avoid merging files from different LevelDB versions. Earlier copies on characters and in the world retain their descriptions, scores, experience and notes.
 
@@ -25,9 +29,9 @@ Open **Compendium Packs → Spells · [Form] — Core Rulebook**, choose a Techn
 Each of the ten packs contains Creo, Intellego, Muto, Perdo and Rego folders. The default item order puts General spells first, then fixed levels in ascending order and names alphabetically within a level. The 356 entries cover the named spells on pp. 107–160 and match the index on pp. 268–269. Names follow the spell headings. Clouds of Thunderous Might starts on p. 119 although the index gives p. 120.
 
 - **Description & Notes** contains the original English parameter lines and complete description, including conditions, examples, tables and continuations. Column breaks and line-end hyphenation are reflowed. **Effect** contains the body text. The two editable fields are independent after import.
-- Structured fields expand abbreviated ranges, durations and targets. Two entries have an Extended Target. The printed alternatives appear in Special Parameters. Resolve target changes manually.
+- Structured fields expand abbreviated ranges, durations and targets. Two entries have an Extended Target. The printed alternatives appear in Special Parameters. Select the applicable alternative under **Targets & duration**.
 - The 36 General spells start with a blank level. Set the learned level on the character copy and use that level when casting (p. 103). Every copy starts with zero mastery XP.
-- The 41 rituals, 21 aimed spells, 305 listed foci and 52 fixed requisite lines populate the casting fields. Check situational requisites, resistance reminders and targeting against the spell description. Mighty Torrent of Water starts at −3 and Teeth of the Earth Mother defaults to −3 for skewering. Adjust Aiming bonus for subsequent rounds or capture. Individual spell effects remain with the storyguide.
+- The 41 rituals, 21 aimed spells, 305 listed foci and 52 fixed requisite lines populate the casting fields. Check situational requisites, resistance reminders and targeting against the spell description. Mighty Torrent of Water starts at −3 and Teeth of the Earth Mother defaults to −3 for skewering. Adjust Aiming bonus for subsequent rounds or capture. See **Resolving spell effects** below.
 
 ## Abilities — Core Rulebook
 
@@ -166,12 +170,12 @@ Open **Character → Personal Scores → Aging & Decrepitude**. Enter a numeric 
 Use a Magus. In **Hermetic Arts**, select a Technique and Form. The three previews show base scores before the die and spell-specific adjustments. They include the local aura, current wound and Fatigue penalties, automatic Characteristic adjustments and Encumbrance. Rituals add the owned Ability named Concentration. Scores are calculated on demand. No character or spell data conversion is necessary.
 
 - **Cast spontaneous spell** uses Intelligence. Leave Desired level blank to see the attainable level or enter the level the storyguide requires. Divide the total by five, dropping fractions. Spending one Fatigue forces Stress and divides by two. With no expenditure choose Stress if failure could immediately cause harm. Zero or less has no effect. If the level is insufficient, the storyguide decides whether a lesser effect occurs.
-- **Grimoire** offers a die beside each learned spell. Supply its Technique, Form and Level. A blank Art can be selected in the dialog. A general spell allows a level choice per cast. Formulaic spells use Stamina. A total above the level costs no Fatigue. From ten below through exactly the level, the spell works and costs one Fatigue. A lower total fails and costs one Fatigue.
+- **Grimoire** offers a die beside each learned spell. Supply its Technique, Form and Level. A blank Art can be selected in the dialog. A General spell uses the learned level once set on the item. Formulaic spells use Stamina. A total above the level costs no Fatigue. From ten below through exactly the level, the spell works and costs one Fatigue. A lower total fails and costs one Fatigue.
 - **Ritual = Yes** adds Concentration and costs one additional Fatigue in each band. Going below Unconscious adds an hour of recovery. The dialog estimates 15 minutes and one matching pawn of vis per five levels or part thereof for the base ritual. Confirm contact with the vis. The system deducts it and reports the time. Advance the clock manually.
 - Choose Simple in calm conditions or Stress under pressure. Mastered spells use Simple for ordinary casting. Set the Stress botch pool for the circumstances. Confidence uses the minimum successful total as its target, or level 1 for an unspecified spontaneous effect. Magical botches use the failed-cast cost and flag the unintended effect for the storyguide.
 - **Requisites & casting conditions** recognizes full Art names in Requisites and applies the lowest score within each group. Casting Requisites mark optional choices with an asterisk. Check the selection against the spell text, especially alternatives or abbreviations. Voice and gesture adjustments stack on non-ritual casts. No gestures removes ENC. A listed focus bonus can be selected. Use Other modifier for remaining adjustments. The local aura is already included.
 
-The chat card reports the die, bonuses, threshold and outcome. Vis, Fatigue and Confidence changes are saved together after posting. Twilight and individual spell effects remain open.
+The chat card reports the die, bonuses, threshold and outcome. Vis, Fatigue and Confidence changes are saved together after posting. The storyguide resolves Twilight.
 
 ## Raw vis and casting options — pp. 34–37, 67, 70–78, 244–245
 
@@ -182,7 +186,7 @@ Open **Raw vis & extensions** before rolling. Confirm physical contact with the 
 - Each boost pawn adds five before spontaneous division. Each listed range or duration extension costs a separate pawn per five spell levels, rounded up. Rituals also pay the base cost. At level 15 a ritual with both extensions costs nine pawns and takes 135 minutes.
 - The total usable in the action is capped by the higher Art score. Each individual Art also caps its own contribution. An explicit confirmation is required to spend excess. Wasted pawns increase risk without granting benefits. Required costs take priority over boosts within each copy. Unfunded required costs fail the spell. Copies draw on the same limit in order.
 - Boosts and extensions force Stress. A ritual paid at base cost alone uses its ordinary die. On Stress, each invested pawn adds a botch die. Mastered strengthening removes one. Extra Care and Cautious Sorcerer reduce the pool with a floor of one. Text casting and vis in a non-Magic regio each double the resulting pool. Enter only the remaining base risk.
-- Mastery follows the Mastered field or spell XP reaching the magnitude. Allocate XP manually. **Copies** appears on mastered spells. The opening Finesse check must exceed nine after subtracting the copy count. Each spell rolls separately at the same penalty. Choose the number of distinct targets for aiming. Each successful hit appears separately in Resist Magic. Copies share the initial condition modifiers and accumulate Fatigue together.
+- Mastery follows the Mastered field or spell XP reaching the magnitude. Allocate XP manually. **Copies** appears on mastered spells. The opening Finesse check must exceed nine after subtracting the copy count. Each spell rolls separately at the same penalty. Check the distinct target count for aiming. Each successful hit appears separately in Resist Magic. Copies share the initial condition modifiers and accumulate Fatigue together.
 - **Extra Care** adds Concentration and takes a minute per magnitude. For spontaneous magic, specify the maximum intended level. Rituals and fast defenses cannot use this option. **Maintaining another spell** checks Intelligence and Concentration against 15. A matching spell or target grants +3 once. For distraction, select the highest applicable difficulty. Failed concentration still checks for a magical botch. The storyguide tracks ongoing effects.
 - **Fast-cast defense** is spontaneous. Enter the opposing speed, initiative or Ease Factor. Supply incoming Penetration for a spell or leave it blank for a mundane attack. Recognition uses Perception and Awareness against 9 with Magic Theory for Hermetic spells when needed. A failed recognition requires a storyguide ruling on the guessed defense. Continuing after losing speed checks concentration using the selected distraction or 6 if unspecified. The original attack acts first. The spell takes −5 before division and three extra botch dice.
 - **Cast from readable text** uses an existing spell entry as the text. A formulaic text takes one round per magnitude. A ritual text takes 30 minutes per magnitude plus extension time and consumes vis. Text Fatigue replaces the ordinary bands. Each five points short or fraction costs one level. Becoming unconscious fails the spell and forces a botch check. Automatic Confidence is unavailable for text and multiple casting.
@@ -208,17 +212,33 @@ Multiply by the local rating. This implementation rounds half modifiers down. Fo
 - **Power level** previews an automatic or at-will power at the current location. A level of zero stops it. In weapon and armor editors, enter mundane scores and additional enchantment bonuses separately. Blank Power defaults to Magic. Only positive enchantments receive adjustments. This implementation floors each adjusted bonus at zero. Equipment rows show effective scores, and worn Protection feeds Soak. Combat rolls, laboratory work and study from vis remain future work.
 - For **Resist Magic → True Faith / relic**, enter personal and relic points. The True Faith Virtue defaults to one. A simple die at or below their sum records immunity to beneficial and hostile magic for the encounter. Choose **End encounter immunity** when it ends. Miracles bypass Magic Resistance. The storyguide manages Faith progression and divine intervention.
 
+## Resolving spell effects — pp. 70–74, 103–105, 107–160, 177–180
+
+1. Target tokens before casting or choose characters in **Targets & duration**. Check the recipients, distance in paces and printed parameters. Confirm contact, visibility and area where required. The storyguide determines who is in an area and whether special conditions hold. Leave recipients empty for scenery or a cast to assign later. For aimed spells check movement, cover and size. For a Ring enter extra drawing rounds for the Concentration checks.
+2. On each affected sheet open **Character → Resist Magic**. Select the hit and check **Resolve on this character**. Review the defense, spell description and effect before choosing **Resolve effect**. Only an editor of that character can apply changes. Each character keeps the last 256 resolved hit IDs to prevent accidental reuse. Coordinate between owners.
+3. **Printed** uses the English spell name. Of 356 spells, 184 have dedicated checks, calculations, status messages or changes to the sheet. For the other 172, review the description and adjudicate the result. See the [spell index](Spell-effects.md) for each entry. Use **Damage** for a damage roll against Soak, **Body loss** or **Fatigue loss** for direct losses, **Heal** for restored levels or **Track** for an ongoing effect and optional modifier. Check conditional bonuses, special exceptions and narrative effects even when a preset exists.
+4. Use **Character → Spell Effects** to inspect ongoing effects. Choose **Next round** for a repeating effect or advance the relevant time event manually. Moon needs both a new and a full moon. Use **End selected** when concentration ends or an effect is dispelled. Expiring temporary healing restores the suspended wounds. Instant effects leave their results in place. The system does not advance events from the world clock.
+
+### Choosing effects and follow-up checks in 0.4.6
+
+- Choose **Circumstance** before resolving a hit. For example, Ball of Abysmal Flame can hit a victim directly, hit someone also looking at the burst, or only test a bystander for blindness. For conditional hazards select the exposed character when the event actually happens. Do not apply a second hit to simulate an already resolved check.
+- Select an appropriate signed Personality Trait or enter the value. Positive values help resistance and negative values work against it. Check the printed conditions, including when resistance is allowed. Enter a situational adjustment where necessary. Ability checks use the acting sheet and default missing scores to zero. Use the caster sheet for caster-only checks. Use **Printed** through normal magical defense to run built-in saves, including partial successes. The standalone Natural Resistance option is intended for manual rulings.
+- **Spell Effects** gives the next applicable action for repeated checks. For example, Hands of the Grasping Earth remembers how many ankles were caught and tests Fatigue on each escape attempt. Tip of the Tongue increases the difficulty on retries. Advance rounds, minutes and weeks at the table. End Curse of the Leprous Flesh after three months. Its permanent losses are separate entries that limit healing. Remove a permanent entry only to correct the record.
+- Silence changes voice penalties, growth affects derived scores, and Hornet Fire modifies common rolls. The Silent Vigil halves time credited for timed rest and care. Stance of the Patient Tree stops normal recovery. For effects such as Steed of Vengeance, apply listed combat modifiers manually until the combat rules are available. Review transformed anatomy, extra Body capacity, weapon choices, movement and scene changes at the table.
+- For counterspells, pick the eligible active effect on the affected sheet. Check that the selected spell meets any additional requirements such as being malign. Casts processed before 0.4.6 may lack level, Form or caster data. End those entries manually. For Suppressing the Wizard’s Handiwork, apply or end suppression at the appropriate round. The underlying effect keeps its own duration.
+- **The Gift of Vigor** updates the recipient and reports the caster’s new Fatigue including casting cost. Update the caster sheet manually. Resolve individual participants of exchanges and group rituals separately. Review aging afflictions, death, resurrection and permanent changes with the storyguide. Spirit and demon Might results, enchantments and external items are reported for manual entry. Do secret storyguide rolls privately. The index distinguishes spell-specific support from effects requiring a ruling.
+
 ## Resisting hostile magic — pp. 51, 53, 55, 68–73, 247
 
 1. Import **Penetration** and **Parma Magica** from Abilities and set their scores. A successful spell uses the casting roll plus Penetration, including the full roll before division for spontaneous magic. The separate Penetration modifier never changes the casting result. Personal range bypasses magical protection.
 2. In **Hermetic Arts → Parma Magica**, perform the one-minute ritual. Select everyone present who will share protection. The sheet saves the ritual and guest IDs in the actor flag `arm4-atelier.parma`. Use Suppress and Resume for temporary suspension. Manually End or renew at the next sunrise or sunset. A different guest list requires a new ritual.
 3. Each defender opens **Character → Resist Magic** or **Hermetic Arts → Resist Magic** and selects a recent visible cast. The last twelve eligible messages are listed newest first. For blind rolls, hidden protectors, unlinked tokens or external effects, enter values manually. For a manually supplied shield on a mundane character, select Other magical protection and enter its full bonus in Modifier.
 4. The magical defense is a stress die plus applicable protection and the primary Form. Requisites do not replace the defender's Form. Enter base Might before expenditures. A magus can roll with zero protection. Ordinary people need a source of magical protection. Choose Indirect effect for incidental effects or Voluntary suppression for one willing reception. For non-probing Intellego visions, a successful defense alerts the subject while the vision continues.
-5. If applicable after magical defense, select **Natural Resistance** separately. The spell's text is displayed for reference. Set its Characteristic, Ease Factor and any other modifiers. A stress total meeting the Ease Factor succeeds. The storyguide applies spell-specific exceptions and effects. Each target rolls independently.
+5. For a standalone check after magical defense, select **Natural Resistance**. Skip this step if **Resolve effect** already includes that check. The spell's text is displayed for reference. Set its Characteristic, Ease Factor and any other modifiers. A stress total meeting the Ease Factor succeeds. The storyguide applies spell-specific exceptions and effects. Each target rolls independently.
 
 An active Parma gives five times the Ability score. With guests, subtract three from the score before multiplying for everyone. Sharing needs score 4+ and allows up to the original score in guests. Choose the visible protector and confirm the 15-pace limit for each defense. Guests receive the protector's full applicable Form as well. Going out of range leaves the designation intact. Use one Parma source per roll.
 
-The higher opposed total wins. Pages 51 and 72–73 give no explicit tie procedure, so ties go to the storyguide. Half scores round down. The system reports resistance, penetration or detection in chat. It does not apply individual spell effects to targets.
+The higher opposed total wins. Pages 51 and 72–73 give no explicit tie procedure, so ties go to the storyguide. Half scores round down. The system reports resistance, penetration or detection in chat. Enable **Resolve on this character** to apply a hit as part of the defense.
 
 The English item names drive automatic adjustments for Limited Magic Resistance, Magic Resistance, Magic Sensitivity, Magic Susceptibility, Withstand Magic and susceptibility to Faerie or Infernal Power. For Weak Magic enter the Art in Chosen Option. For Faerie Blood specify Goblin or Sidhe Blood when resisting unwanted spells. Use Modifier for specialty and other situational adjustments. See pp. 36–37, 40, 42–47.
 
@@ -288,6 +308,14 @@ Existing character copies keep their notes and previously entered identifiers. T
 | `trait.str` | Strength | `trait.sta` | Stamina |
 | `trait.pre` | Presence | `trait.com` | Communication |
 | `trait.dex` | Dexterity | `trait.qik` | Quickness |
+
+## Live-world checks for 0.4.6
+
+Cast Wings of the Soaring Wind, resolve Hover, reload and repeat the check in Spell Effects. Try the partial escape and Fatigue sequence for Hands of the Grasping Earth. Verify silent casting with Twist of the Tongue and confirm its removal restores normal casting. As a second player, verify that a targeted spell can be resolved once on the selected sheet. Reopen an older actor and check existing effects before testing dispels.
+
+## Live-world checks for 0.4.5
+
+Cast Gift of the Bear’s Fortitude on yourself and resolve it. Verify +10 Soak after reload and its removal at sunrise or sunset. With two connected players, target one other actor with The Crystal Dart. Check the aiming modifiers, confirm that only the recipient can select the hit, resolve damage and verify the same hit cannot be applied twice. Test an area spell with separate defenses.
 
 ## Live-world checks for 0.4.4
 
@@ -381,7 +409,9 @@ Page numbers refer to Ars Magica – The Art of Magic, Fourth Edition. A visible
 | 0.4.2 | Auras and supernatural influences, pp. 37, 238–245 | Realm interactions, susceptibility, regiones, enchantments and True Faith |
 | 0.4.3 | Raw vis and casting options, pp. 67, 70–78 | Stock, spending, mastery, multiple casting, speed, concentration, texts and targeting |
 | 0.4.4 | Spell compendiums, pp. 107–160, 268–269 | 356 editable spells, ten Forms and 50 Technique folders |
-| 0.4.x | Further magic, pp. 64–79, 102–160 | Spell effects and further magic rules |
+| 0.4.5 | Targets and spell effects, pp. 70–74, 103–160, 177–180 | Recipient selection, checks, damage, healing, modifiers and duration |
+| 0.4.6 | Spell profiles, pp. 107–160 | 184 spells with dedicated handling, repeated checks and an index for all 356 spells |
+| 0.4.x | Further magic, pp. 64–79, 102–160 | Additional spell profiles and remaining magic rules |
 | 0.5.0 | Combat, pp. 161–192 | Play through a complete encounter including injuries and fatigue |
 | 1.0.0 | Complete core rules | Audit every chapter, test migrations and publish player and storyguide documentation |
 

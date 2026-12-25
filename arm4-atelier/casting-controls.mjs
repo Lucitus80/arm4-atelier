@@ -73,7 +73,7 @@ export function castingControls(form,actor,s,kind){
     for(const field of [f.aimBonus,f.aimMode,f.motion,f.distance,f.targetSize,f.cover]) show(field,f.aim.checked);
     if(!f.distance.dataset.manual) f.distance.value=({Far:"3",Sight:"6"})[f.extendRange.checked?s.extendedRange:s.range]??"0";
     f.distance.oninput=()=>{f.distance.dataset.manual="1";};
-    const o={kind,technique:t,form:a,level:f.level.value===""?null:level,boost:f.boost.valueAsNumber,
+    const o={kind,voice:f.voice.value,technique:t,form:a,level:f.level.value===""?null:level,boost:f.boost.valueAsNumber,
       range:f.extendRange.checked?s.extendedRange:null,duration:f.extendDuration.checked?s.extendedDuration:null,
       copies,mastered,care:!f.care.disabled&&f.care.checked,text:f.textCast.checked,fast:f.fast.checked,
       speed:f.speed.valueAsNumber,incoming:f.incoming.value===""?null:f.incoming.valueAsNumber,

@@ -1,0 +1,3 @@
+* text=auto eol=lf
+arm4-atelier/packs/** binary
+*.png binary

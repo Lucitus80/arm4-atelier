@@ -1,0 +1,16 @@
+# Keep the release repository limited to distributable inputs.
+/*
+!/arm4-atelier/
+!/.github/
+!/tools/
+!/README.md
+!/changelog.md
+!/Spell-effects.md
+!/RELEASE.md
+!/.gitignore
+!/.gitattributes
+/tools/*
+!/tools/release.py
+__pycache__/
+.DS_Store
+Thumbs.db

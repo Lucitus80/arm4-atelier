@@ -1,0 +1,28 @@
+name: Prepare Foundry release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency:
+  group: foundry-release
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify Foundry package
+        run: python3 tools/release.py --repository "$GITHUB_REPOSITORY"
+      - name: Create draft with install assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("dist/system.json"))["version"])')
+          gh release create "v$version" dist/system.json dist/arm4-atelier.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+            --title "Ars Magica IV · Atelier $version" --notes-file dist/notes.md
+          cat dist/notes.md >> "$GITHUB_STEP_SUMMARY"
