@@ -1,4 +1,4 @@
-# Ars Magica IV · Atelier 0.4.9
+# Ars Magica IV · Atelier 0.4.10
 
 Unofficial Fourth Edition game system for Foundry VTT 14. See the [complete changelog](changelog.md) for all releases. The interface uses English. Headings use Old English Text MT when available and local fallback fonts otherwise.
 
@@ -212,6 +212,26 @@ Multiply by the local rating. This implementation rounds half modifiers down. Fo
 - **Power level** previews an automatic or at-will power at the current location. A level of zero stops it. In weapon and armor editors, enter mundane scores and additional enchantment bonuses separately. Blank Power defaults to Magic. Only positive enchantments receive adjustments. This implementation floors each adjusted bonus at zero. Equipment rows show effective scores, and worn Protection feeds Soak. Combat rolls, laboratory work and study from vis remain future work.
 - For **Resist Magic → True Faith / relic**, enter personal and relic points. The True Faith Virtue defaults to one. A simple die at or below their sum records immunity to beneficial and hostile magic for the encounter. Choose **End encounter immunity** when it ends. Miracles bypass Magic Resistance. The storyguide manages Faith progression and divine intervention.
 
+## Laboratory Activities — pp. 34–36, 69–71, 80–82, 94–95, 103–105, 187 and 239
+
+On a magus, open **Hermetic Arts → Laboratory Activities**. Choose an activity and review its totals before committing a season. Confirm access to the source with the storyguide. The compendiums supply spell designs and do not establish ownership of a readable copy. The normal Grimoire editor remains available for character creation and corrections.
+
+### Inventing and learning spells
+
+- **Invent spells** takes a core design, a variant of a core or known spell, or a custom design. Specify a level for General spells. For a custom effect supply the final level, Arts, parameters and effect. For a variant change range, duration or target. Each step adds or subtracts five levels, with single-level reductions below five and a minimum of one. Equivalent categories share a step. Review ritual requirements, requisites, the limits of magic and optional extensions with the storyguide. Variants clear the original extended parameters. Edit the finished entry to add any approved extensions.
+- The basic Lab Total uses Technique + Form + Intelligence + Magic Theory. Fixed requisites limit the Arts. Casting-only requisites do not affect spell research. Invention adds the aura interaction and earns the positive difference between Lab Total and level each season. For example, a level 15 spell at Lab Total 20 takes three seasons. Select the saved **Project** to resume it. The design is fixed, while scores, help and aura are recalculated. Completion adds the wizard's sigil from the sheet.
+- **Learn from readable copies** requires a Lab Total at least equal to the level in one season. Normal learning and invention require no die. Select one similar known spell if it differs in only one category on p. 69. Each full five levels of that spell adds one. Use the same option for a known General variant. The dialog checks duplicates by name, Arts and level, so give distinct variants distinct names.
+- **Training with a magus** uses the teacher's known spells and adds the teacher's Communication and Magic Theory. Several combinations of Arts can be taught together. The lowest applicable total limits the combined levels. The teacher and assistants must be other owned magi in the world. Reserve the teacher's season for one student. Other actors and the world calendar are never advanced automatically.
+- Completed spells are ordinary editable Grimoire items with zero mastery XP. Unfinished inventions remain in the laboratory. Open **Manuscripts and seasonal record** to review previous outcomes.
+
+### Manuscripts and other seasonal work
+
+- **Translate private notes** uses a simple Intelligence + Scribe Latin roll against 6, plus the author's Intelligence for deliberate obscurity and any extra code difficulty. A familiar author gives +3. Use a consistent author name. Decoding persists for retries. A stress die + Lab Total must strictly exceed the spell level. A botch ends the attempt and calls for storyguide adjudication. This process produces a readable manuscript. Learn it in another season via **Readable manuscripts**. The actor owner can see the source spell. Use a storyguide-controlled sheet if the true level must remain secret.
+- **Write out own spells** and **Obscure own spells** allow Scribe Latin × 20 levels. **Copy readable spells** allows × 60. Strong Writer and Weak Writer modify writing and copying. Use Scribe Latin or the Scribe (Language) Ability with Latin as its specialty. Manuscripts are records on the actor. Access by other characters is agreed at the table.
+- **Extract Vim vis** requires a Magic aura. Each full ten points of Creo + Vim + Magic Theory + three times aura yields one pawn added directly to stock. Rigid Magic permits laboratory vis.
+- Select multiple spells with Ctrl-click. Joint learning and invention require the same Arts. The lowest applicable total is compared with the sum of levels. Multiple activities fail after more than ten days away. A single Lab Total loses one per missed day beyond ten. An assistant needs positive Intelligence and Magic Theory and contributes both. Leadership sets the limit, with at least one slot. Use **Lab adjustment** for applicable situational modifiers such as Affinities.
+- The record counts submitted seasons, including confirmed failures. Keep a shared calendar for other laboratory projects, teachers and assistants. Arcane experimentation, non-Hermetic texts, study from books or raw vis, and exceptional botch effects are outside this workflow.
+
 ## Enchanted Items — pp. 80–91, 239
 
 Open **Equipment → Enchanted Items**. Pick a weapon, armor or equipment entry. Use a separate entry for each device or potion batch. Powers travel with the item's flags. A magus can use a non-ritual Grimoire entry as a design or select Charm Against Magic. Set a positive level for General spells. Review the projected totals and confirm each season individually.
@@ -345,6 +365,13 @@ Existing character copies keep their notes and previously entered identifiers. T
 | `trait.pre` | Presence | `trait.com` | Communication |
 | `trait.dex` | Dexterity | `trait.qik` | Quickness |
 
+## Live-world checks for 0.4.10
+
+1. Start a multi-season invention. Reload between seasons, change the aura and verify the new gain, prior progress and single editable spell on completion.
+2. Translate a private spell, retry after a failed second roll and learn the readable copy next season. Check that the source's mastery is never copied.
+3. Test two owned magi as teacher and pupil. Compare mixed Arts with a single pair, then verify the teacher's Grimoire is unchanged.
+4. Extract Vim in a Magic aura and compare the stock before and after reconnecting.
+
 ## Live-world checks for 0.4.9
 
 1. Prepare a large silver shield with 24 Vim vis. Reload the world between seasons. Check capacity, one-time payment, progress and completed powers.
@@ -464,6 +491,7 @@ Page numbers refer to Ars Magica – The Art of Magic, Fourth Edition. A visible
 | 0.4.7 | Wizard’s Twilight and botches, pp. 74, 182–185 | Points, control, lasting effects, history and Final Twilight |
 | 0.4.8 | Certámen, pp. 78–79 | Challenges, opposed rolls, saved advantage, Fatigue, concentration and victory spells |
 | 0.4.9 | Enchanted items, pp. 80–91, 239 | Invested and lesser devices, talismans, potions, investigation and activation |
+| 0.4.10 | Laboratory activities, pp. 80–82, 94–95, 103–105, 187 | Invention, learning, instruction, manuscripts, assistance and Vim extraction |
 | 0.4.x | Further magic, pp. 64–79, 102–160 | Additional spell profiles and remaining magic rules |
 | 0.5.0 | Combat, pp. 161–192 | Play through a complete encounter including injuries and fatigue |
 | 1.0.0 | Complete core rules | Audit every chapter, test migrations and publish player and storyguide documentation |

@@ -2,6 +2,14 @@
 
 This file tracks every released version of arm4-atelier, newest first. Add one entry for each release, including patch releases. The separate ars-magica-4e prototype has its own history.
 
+## 0.4.10 — Laboratory Activities
+
+- Added seasonal invention, variant calculations, readable copies and teacher-led training to Hermetic Arts. Finished spells enter the Grimoire without transferred mastery.
+- Added private manuscript decoding, stress rolls for translation, author familiarity, retry progress, writing, copying and obscuring spells.
+- Added laboratory assistance, interruptions, joint projects, applicable Virtues and Flaws, Magic aura extraction and a seasonal record.
+- Corrected Rigid Magic to allow laboratory vis. Applied Inventive Genius, Creative Block and Haunted to relevant enchantment work.
+- Added deterministic rule checks, browser coverage and Foundry model validation for learned spells.
+
 ## 0.4.9 — Enchanted Items
 
 - Added preparation, seasonal investment, lesser devices, potion batches and personal lab texts to Equipment.

@@ -57,10 +57,11 @@ function deviceArts(a,s){
   });
   return {parts,major:selected.some(k=>twDefect(a,k)===2),sum:parts[0].value+parts[1].value};
 }
-export function deviceLab(a,s,adjust=0){
+export function deviceLab(a,s,adjust=0,includeAura=true){
   const arts=deviceArts(a,s),mt=realmItem(a,"ability","Magic Theory");
   const parts=[...arts.parts,devicePart("Intelligence",a.system.traits.int.score),...rollEffects(a,null,"int").automatic,
-    devicePart("Magic Theory",deviceSkill(a,"Magic Theory")),...(mt?rollEffects(a,mt,"").automatic:[]),...auraEffect(a).parts,devicePart("Adjustment",adjust)];
+    devicePart("Magic Theory",deviceSkill(a,"Magic Theory")),...(mt?rollEffects(a,mt,"").automatic:[]),...(includeAura?auraEffect(a).parts:[]),devicePart("Adjustment",adjust)];
+  if(realmItem(a,"flaw","Haunted")) parts.push(devicePart("Haunted",-3));
   return {parts,major:arts.major};
 }
 function labSum(lab){
@@ -79,7 +80,7 @@ export function devicePlan(a,item,o){
   requireDevice(!condition(a).blocked||["reset","break"].includes(action),"The wielder cannot act.");
   const spend=(amount,art,other,first=amount,field=false)=>{
     if(!amount) return;
-    requireDevice(magus&&!realmItem(a,"flaw","Rigid Magic"),"Raw vis unavailable.");
+    requireDevice(magus&&(!field||!realmItem(a,"flaw","Rigid Magic")),"Raw vis unavailable.");
     requireDevice(wholeDeviceNumber(amount)&&wholeDeviceNumber(first)&&first<=amount,"Invalid vis allocation.");
     if(!field) requireDevice(amount<=seasonalVis(a),"Exceeds Magic Theory + Vim per season.");
     for(const [k,n] of [[art,first],[other,amount-first]]){
@@ -133,6 +134,8 @@ export function devicePlan(a,item,o){
       requireDevice(!o.useText||deviceTexts(a).some(t=>t.key===p.key),"No matching lab text.");
     }
     const s=p.spell,lab=deviceLab(a,s,o.adjust??0);
+    if(realmItem(a,"virtue","Inventive Genius")) lab.parts.push(devicePart("Inventive Genius",3));
+    if(!p.textBonus&&realmItem(a,"flaw","Creative Block")) lab.parts.push(devicePart("Creative Block",-3));
     const common=d.powers.filter(e=>e.spell.technique===s.technique||e.spell.form===s.form).length;
     lab.parts.push(devicePart("Form and effect",deviceBonuses[p.bonus]?.[1]??0),devicePart("Shared Arts",common),
       devicePart("Talisman",d.owner===id?2:0),devicePart("Lab text",p.textBonus),devicePart("Vis",5*p.boost));

@@ -219,3 +219,11 @@ dialog.arm4-device {width:min(540px,94vw);max-height:88vh;overflow:auto}
 .arm4-device .status {white-space:pre-line;overflow-wrap:anywhere;border-block:1px solid #987a48;padding:6px 0}
 .arm4-device label :is(select,input:not([type=checkbox])) {min-width:0;max-width:62%}
 
+.arm4-lab .log,.arm4-lab .arm4-effects {white-space:pre-line;overflow-wrap:anywhere}
+.arm4-lab .log {max-height:180px;overflow:auto;padding:8px 0}
+.arm4-lab details {font-size:14px}
+.arm4-lab summary {cursor:pointer;font-weight:bold}
+.arm4-lab select[name=pick],.arm4-lab textarea {min-height:86px}
+.arm4-lab label :is(select,input:not([type=checkbox]),textarea) {width:62%;min-width:0}
+.arm4-lab .lab-hint {display:block;font-style:italic;line-height:1.35}
+
