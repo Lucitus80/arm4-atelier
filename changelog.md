@@ -2,6 +2,14 @@
 
 This file tracks every released version of arm4-atelier, newest first. Add one entry for each release, including patch releases. The separate ars-magica-4e prototype has its own history.
 
+## 0.4.9 — Enchanted Items
+
+- Added preparation, seasonal investment, lesser devices, potion batches and personal lab texts to Equipment.
+- Added material and size costs, form and effect bonuses, shared Arts, requisites, vis limits and talisman attunements.
+- Added Intellego Vim investigation, trigger and user restrictions, daily uses, charges, recharging and permanent breakage.
+- Connected item targeting and Penetration to Resist Magic and existing spell effects. Carried charms compete with personal resistance. Potions require normal resistance.
+- Added offline preview coverage, deterministic rules tests and live-world checks.
+
 ## 0.4.8 — Certámen
 
 - Added a persistent two-magus duel to Hermetic Arts with challenge history, agreed Arts, phantasms and Affinity selection.

@@ -212,3 +212,10 @@ dialog.arm4-duel {width:min(610px,94vw);max-height:88vh;overflow:auto}
 .arm4-duel .duelists strong {display:block;color:#762617;font:bold 17px Georgia;margin-bottom:5px}
 .arm4-duel .duelists input[type=number] {width:37%}
 .arm4-duel [hidden] {display:none!important}
+
+dialog.arm4-device {width:min(540px,94vw);max-height:88vh;overflow:auto}
+.arm4-device select[multiple] {min-height:76px}
+.arm4-device [hidden] {display:none!important}
+.arm4-device .status {white-space:pre-line;overflow-wrap:anywhere;border-block:1px solid #987a48;padding:6px 0}
+.arm4-device label :is(select,input:not([type=checkbox])) {min-width:0;max-width:62%}
+

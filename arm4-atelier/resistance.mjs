@@ -1,3 +1,4 @@
+import {charmResistance} from "./device-state.mjs";
 import {twDefect} from "./twilight.mjs";
 import {spellSum} from "./spell-state.mjs";
 import {appliesTo} from "./targets.mjs";
@@ -122,12 +123,15 @@ export function resistanceBase(actor,o){
       add("Shared Parma",shared.bonus);
       add("Protector’s "+o.form,formBonus(o.provider,o.form));
     }
+    const charm=charmResistance(actor);
+    if(charm>0 && (!parts.length || charm>parts.reduce((sum,p)=>sum+p.value,0)+auraEffect(actor,o.power??"Magic").modifier))
+      parts.splice(0,parts.length,{label:"Charm Against Magic",value:charm});
     if(!parts.length && !o.otherSource) return null;
   }
   if(magicItem(actor,"flaw","Magic Susceptibility")) add("Magic Susceptibility",-3);
   const sensitivity=magicScore(actor,"Magic Sensitivity") || (magicItem(actor,"virtue","Magic Sensitivity")?1:0);
   if(sensitivity) add("Magic Sensitivity",-sensitivity);
-  parts.push(...auraEffect(actor,o.power??"Magic").parts);
+  if(!parts.some(p=>p.label==="Charm Against Magic")) parts.push(...auraEffect(actor,o.power??"Magic").parts);
   if(localAura(actor).ill) add("Infernal illness",-1);
   if(o.modifier) add("Modifier",o.modifier);
   return parts;
@@ -152,7 +156,7 @@ export async function resistMagic(actor,o,d10){
   const penalty=spellSum(actor,"allRolls");
   if(penalty) bonuses.push({label:"Spell effects",value:penalty});
   const result=await resolveCheck({mode:"Stress",bonuses,ease:natural?o.target:null,botchDice:auraPool(actor,o.pool??1,o.power??"Magic")+spellSum(actor,"extraDice")},d10);
-  if(!natural&&(actor.type==="magus"&&twDefect(actor,o.form)===2||!o.victory&&o.provider&&twDefect(o.provider,o.form)===2)){
+  if(!natural&&!bonuses.some(p=>p.label==="Charm Against Magic")&&(actor.type==="magus"&&twDefect(actor,o.form)===2||!o.victory&&o.provider&&twDefect(o.provider,o.form)===2)){
     const half=Math.floor(result.total/2);
     result.bonuses.push({label:"Major Magical Deficiency",value:half-result.total});
     result.total=half;
@@ -234,6 +238,8 @@ export function resistanceDialog(actor,publish,history=recentMagic(actor),others
   }
   function update(e){
     if(e?.target===f.incoming) loadSpell();
+    f.kind.disabled=!!incoming()?.potion&&!immune;
+    if(f.kind.disabled) f.kind.value="magic";
     const natural=!immune && f.kind.value==="natural",magic=!immune && ["magic","vision"].includes(f.kind.value);
     const faith=!immune && f.kind.value==="faith";
     if(e?.target===f.kind){

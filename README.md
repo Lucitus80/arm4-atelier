@@ -1,4 +1,4 @@
-# Ars Magica IV · Atelier 0.4.8
+# Ars Magica IV · Atelier 0.4.9
 
 Unofficial Fourth Edition game system for Foundry VTT 14. See the [complete changelog](changelog.md) for all releases. The interface uses English. Headings use Old English Text MT when available and local fallback fonts otherwise.
 
@@ -212,6 +212,20 @@ Multiply by the local rating. This implementation rounds half modifiers down. Fo
 - **Power level** previews an automatic or at-will power at the current location. A level of zero stops it. In weapon and armor editors, enter mundane scores and additional enchantment bonuses separately. Blank Power defaults to Magic. Only positive enchantments receive adjustments. This implementation floors each adjusted bonus at zero. Equipment rows show effective scores, and worn Protection feeds Soak. Combat rolls, laboratory work and study from vis remain future work.
 - For **Resist Magic → True Faith / relic**, enter personal and relic points. The True Faith Virtue defaults to one. A simple die at or below their sum records immunity to beneficial and hostile magic for the encounter. Choose **End encounter immunity** when it ends. Miracles bypass Magic Resistance. The storyguide manages Faith progression and divine intervention.
 
+## Enchanted Items — pp. 80–91, 239
+
+Open **Equipment → Enchanted Items**. Pick a weapon, armor or equipment entry. Use a separate entry for each device or potion batch. Powers travel with the item's flags. A magus can use a non-ritual Grimoire entry as a design or select Charm Against Magic. Set a positive level for General spells. Review the projected totals and confirm each season individually.
+
+- **Prepare for enchantment** spends material × size in Vim vis. Each invested power consumes one pawn per ten modified levels or fraction, paid up front. Choose Technique or Form. Magic Theory + Vim limits seasonal spending. Each season contributes Lab Total minus modified level. Select **Continue investment** until progress reaches the modified level. Completed powers remain usable.
+- **Lesser device** skips preparation and needs twice the modified level in one season. **Brew potion** grants one dose at equality without vis, otherwise one per five points of excess rounded up. With vis the total must exceed the level. Review the failure message before committing a failed season and losing its vis.
+- Set the physical trigger, frequency, charges, user restrictions and applicable modifiers. Choose one appropriate form or material bonus from the printed table. A matching personal lab text uses the recorded Magic Theory and specialty. Keep the same shape label when reproducing a device. Casting requisites are included in the lab calculation. Use Lab adjustment for situational differences.
+- A prepared device may become the magus's personal **talisman**. Add attunements by season. When casting in contact with it, select one applicable bonus under **Talisman in hand**. Use **Break permanently** on the owner's sheet before deleting a destroyed talisman to release the bond.
+- **Investigate** checks unknown powers in ascending order with Intellego Vim stress rolls. A miss or botch ends the season. The storyguide handles wards, false discoveries and accidental activations. Item flags are visible to owners and are unsuitable for secrets.
+- **Activate / apply** spends the use, charge or dose, even on a missed shot. Check the trigger, recipients and range. Resolve the resulting message on each target through **Resist Magic**. Potions require one recipient and normal resistance even when willing. A carried charm competes with the bearer's protection and cannot stack with Parma or Form. No casting Fatigue is charged.
+- **Begin new day** restores daily uses. Recharging spends a season and the original investment cost. The combat tracker limits the wielder to one activation per round. Outside combat track rounds at the table. The storyguide verifies constant effects, concentration renewals, object and scenery changes, calendar time and special botch consequences. Breaking a device removes its powers. Review any ongoing effects separately.
+
+The charge table on p. 87 labels its column as an effect level modifier while the prose mentions Lab Total. This implementation applies the printed signed values to effect level and rounds odd halved levels up. Translation of other magi's notes, general laboratory scheduling and experimentation remain separate work.
+
 ## Certámen — pp. 51, 55, 73–74, 78–79, 265
 
 Open **Hermetic Arts → Certámen** on the challenger. One operator runs both sides. Use a GM or a user with ownership of both world Magi. Open the world sheets directly or use linked tokens. Take turns at the table and let one person submit each step. The offline preview supplies Octavia of Tremere as a practice opponent. Reloading the preview resets the challenge history.
@@ -331,6 +345,12 @@ Existing character copies keep their notes and previously entered identifiers. T
 | `trait.pre` | Presence | `trait.com` | Communication |
 | `trait.dex` | Dexterity | `trait.qik` | Quickness |
 
+## Live-world checks for 0.4.9
+
+1. Prepare a large silver shield with 24 Vim vis. Reload the world between seasons. Check capacity, one-time payment, progress and completed powers.
+2. Transfer a charged item to another character. Investigate it, activate it, check the target's resistance and confirm the round limit. Check daily reset separately from recharge.
+3. Compare a carried charm with Parma, then put it down. Try a potion on a willing target and verify its remaining doses after reconnecting.
+
 ## Live-world checks for 0.4.8
 
 As GM, start a duel between two world Magi. Spend vis, reopen the defender after reload and carry a margin. Check both players’ Fatigue after weakening. Test surrender, reverse challenges and resuming after distraction. On a separate collapse, verify the one-use matching spell omits Parma but includes Form resistance. Check that the next regular spell uses Parma again.
@@ -443,6 +463,7 @@ Page numbers refer to Ars Magica – The Art of Magic, Fourth Edition. A visible
 | 0.4.6 | Spell profiles, pp. 107–160 | 184 spells with dedicated handling, repeated checks and an index for all 356 spells |
 | 0.4.7 | Wizard’s Twilight and botches, pp. 74, 182–185 | Points, control, lasting effects, history and Final Twilight |
 | 0.4.8 | Certámen, pp. 78–79 | Challenges, opposed rolls, saved advantage, Fatigue, concentration and victory spells |
+| 0.4.9 | Enchanted items, pp. 80–91, 239 | Invested and lesser devices, talismans, potions, investigation and activation |
 | 0.4.x | Further magic, pp. 64–79, 102–160 | Additional spell profiles and remaining magic rules |
 | 0.5.0 | Combat, pp. 161–192 | Play through a complete encounter including injuries and fatigue |
 | 1.0.0 | Complete core rules | Audit every chapter, test migrations and publish player and storyguide documentation |

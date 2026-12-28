@@ -1,3 +1,4 @@
+import {deviceDialog} from "./device-dialog.mjs";
 import {certamenDialog} from "./certamen.mjs";
 import {twilightDialog,vimProgress} from "./twilight.mjs";
 import {spellDialog} from "./spell-effects.mjs";
@@ -61,6 +62,7 @@ class AtelierSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) {
       realms(){
         if(this.isEditable) realmDialog(this.actor,build=>postCheck(this.actor,build));
       },
+      devices(){if(this.isEditable) deviceDialog(this.actor,build=>postCheck(this.actor,build));},
       certamen(){if(this.isEditable && this.actor.type==="magus") certamenDialog(this.actor,build=>postCheck(this.actor,build));},
       twilight(){if(this.isEditable && this.actor.type==="magus") twilightDialog(this.actor,build=>postCheck(this.actor,build));},
       parma(){

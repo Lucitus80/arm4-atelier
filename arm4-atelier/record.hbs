@@ -112,6 +112,7 @@
       {{/each}}</div>
       {{/if}}
       {{#if gear}}
+      {{#if @root.editable}}<div class="register-title ward-line"><h3>Magic items</h3><button type="button" data-action="devices">Enchanted Items</button></div>{{/if}}
       <h3>Armor &amp; Soak</h3>
       <div class="register load-line">
         <span>Protection <b data-defense="protection">{{../defense.protection}}</b></span>

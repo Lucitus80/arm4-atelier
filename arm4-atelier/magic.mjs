@@ -1,3 +1,4 @@
+import {talismanOptions} from "./device-state.mjs";
 import {certamenSummary,checkVictorySpell,victoryPatch} from "./certamen.mjs";
 import {twilightSummary,twDefect,spellBotch} from "./twilight.mjs";
 import {spellBonuses,spellSum} from "./spell-state.mjs";
@@ -51,6 +52,10 @@ export function castingBase(actor,o){
     const concentration=Array.from(actor.items??[]).find(i=>i.type==="ability" && i.name.trim().toLowerCase()==="concentration");
     add("Concentration",Number(concentration?.system.score)||0);
     if(concentration) parts.push(...rollEffects(actor,concentration,"").automatic);
+  }
+  if(Number.isInteger(o.attunement)){
+    const att=talismanOptions(actor).find(e=>e.index===o.attunement);
+    if(att) add(att.label,att.bonus);
   }
   if(o.focus) add("Spell focus",o.focus);
   parts.push(...auraEffect(actor).parts);
@@ -264,6 +269,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
       <label>Technique<select name="technique" required></select></label>
       <label>Form<select name="artForm" required></select></label>
     </div>
+    <label hidden>Talisman in hand<select name="attunement"><option value="">None</option></select></label>
     <label hidden><input type="checkbox" name="victory"><span></span></label>
     <label><span>Spell level</span><input name="level" type="number" min="1"></label>
     <label><input name="spend" type="checkbox"><span>Expend one Fatigue · divide by 2</span></label>
@@ -287,6 +293,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
     <footer><button type="button">Cancel</button><button type="submit">Cast</button></footer>
   </form>`;
   const form=dialog.querySelector("form"),f=form.elements;
+  for(const t of talismanOptions(actor)){f.attunement.parentElement.hidden=false;f.attunement.add(new Option(t.label,t.index));}
   const prize=actor.flags?.["arm4-atelier"]?.certamen?.prize;
   if(prize){
     f.victory.parentElement.hidden=false;
@@ -334,6 +341,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
     f.pool.disabled=f.pool.parentElement.hidden=o.mode!=="Stress"&&!o.fast&&!o.maintain&&!o.distraction&&!o.aim&&o.copies===1;
     f.stake.disabled=f.stake.parentElement.hidden=o.mode!=="Stress"||o.text||o.copies>1||actor.system.current<=0||actor.system.current>actor.system.confidence;
     if(f.stake.disabled) f.stake.value="0";
+    o.attunement=f.attunement.value===""?null:Number(f.attunement.value);
     o.victory=f.victory.checked;
     const targetError=readTargets(o)||checkVictorySpell(actor,o);
     f.penModifier.disabled=f.penModifier.parentElement.hidden=o.personal;
