@@ -2,6 +2,13 @@
 
 This file tracks every released version of arm4-atelier, newest first. Add one entry for each release, including patch releases. The separate ars-magica-4e prototype has its own history.
 
+## 0.4.8 — Certámen
+
+- Added a persistent two-magus duel to Hermetic Arts with challenge history, agreed Arts, phantasms and Affinity selection.
+- Added opposed stress rolls, matching vis expenditure, immediate weakening, saved margins and Fatigue updates on the affected sheet.
+- Added external distractions, surrender, resumed duels, botch rulings and a one-use victory spell after collapse. Form resistance remains when Parma is bypassed.
+- Added an offline practice opponent, browser checks and deterministic duel tests. The operator needs edit rights on both world actors.
+
 ## 0.4.7 — Wizard’s Twilight and magical botches
 
 - Added the Twilight counter, episode history and pending decisions to Hermetic Arts without replacing existing notes.

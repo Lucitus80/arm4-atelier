@@ -110,13 +110,13 @@ export function resistanceBase(actor,o){
     const p=parmaState(actor);
     if(innate(actor)) add("Magic Resistance",20);
     if(actor.type==="magus") add(o.form,formBonus(actor,o.form));
-    if(!o.provider && p.bonus) add("Parma Magica",p.bonus);
+    if(!o.victory && !o.provider && p.bonus) add("Parma Magica",p.bonus);
     if(o.might!=null) add("Base Might",o.might);
     if(parts.length && ["Infernal","Faerie"].includes(o.realm) && magicItem(actor,"flaw","Susceptibility to "+o.realm+" Power")){
       const score=parts.reduce((sum,b)=>sum+b.value,0);
       add(o.realm+" susceptibility",-Math.ceil(score/2));
     }
-    if(o.provider){
+    if(o.provider&&!o.victory){
       const shared=parmaState(o.provider);
       if(innate(actor)||!shared.bonus||!shared.guests.includes(actor.id)) throw new Error("Shared Parma unavailable.");
       add("Shared Parma",shared.bonus);
@@ -152,7 +152,7 @@ export async function resistMagic(actor,o,d10){
   const penalty=spellSum(actor,"allRolls");
   if(penalty) bonuses.push({label:"Spell effects",value:penalty});
   const result=await resolveCheck({mode:"Stress",bonuses,ease:natural?o.target:null,botchDice:auraPool(actor,o.pool??1,o.power??"Magic")+spellSum(actor,"extraDice")},d10);
-  if(!natural&&(actor.type==="magus"&&twDefect(actor,o.form)===2||o.provider&&twDefect(o.provider,o.form)===2)){
+  if(!natural&&(actor.type==="magus"&&twDefect(actor,o.form)===2||!o.victory&&o.provider&&twDefect(o.provider,o.form)===2)){
     const half=Math.floor(result.total/2);
     result.bonuses.push({label:"Major Magical Deficiency",value:half-result.total});
     result.total=half;
@@ -227,7 +227,7 @@ export function resistanceDialog(actor,publish,history=recentMagic(actor),others
   }
   function options(){
     const spec=incoming()&&naturalSpec(incoming());
-    return {second:spec?.second,useSize:spec?.size,kind:f.kind.value,faith:f.faith.valueAsNumber,relic:f.relic.valueAsNumber,form:f.art.value,realm:f.realm.value,power:f.power.value,target:f.threshold.valueAsNumber,trait:f.trait.value,
+    return {victory:!!incoming()?.victory,second:spec?.second,useSize:spec?.size,kind:f.kind.value,faith:f.faith.valueAsNumber,relic:f.relic.valueAsNumber,form:f.art.value,realm:f.realm.value,power:f.power.value,target:f.threshold.valueAsNumber,trait:f.trait.value,
       provider:f.near.checked?protectors.find(a=>a.id===f.source.value):null,
       might:f.might.value===""?null:f.might.valueAsNumber,weak:f.weak.checked,otherSource:f.other.checked,
       modifier:f.modifier.valueAsNumber,pool:f.pool.valueAsNumber};
@@ -248,8 +248,8 @@ export function resistanceDialog(actor,publish,history=recentMagic(actor),others
     for(const field of [f.trait,f.weak]) show(field,natural);
     for(const field of [f.art,f.might,f.other]) show(field,magic);
     show(f.realm,magic && ["Faerie","Infernal"].some(r=>magicItem(actor,"flaw","Susceptibility to "+r+" Power")));
-    show(f.source,magic && protectors.length);
-    show(f.near,magic && f.source.value);
+    show(f.source,magic && protectors.length&&!incoming()?.victory);
+    show(f.near,magic && f.source.value&&!incoming()?.victory);
     f.threshold.previousElementSibling.textContent=natural?"Ease Factor":"Penetration";
     const parts=natural||magic?resistanceBase(actor,options()):null;
     for(const field of [f.threshold,f.pool,f.modifier,f.power]) show(field,!!parts);
@@ -257,6 +257,7 @@ export function resistanceDialog(actor,publish,history=recentMagic(actor),others
       magic?"No magical protection. Choose Natural Resistance only if the spell allows it.":"Bypass Magic Resistance for this effect only.";
     if(apply && magic && !parts) form.querySelector(".arm4-effects").textContent="No magical protection. Resolve the selected effect directly.";
     if(parts) form.querySelector(".arm4-effects").textContent+=" · Total botch dice "+(auraPool(actor,f.pool.valueAsNumber,f.power.value)+spellSum(actor,"extraDice"));
+    if(incoming()?.victory&&magic) form.querySelector(".arm4-effects").textContent+=" · Certámen · Parma bypassed";
     if(immune) form.querySelector(".arm4-effects").textContent="True Faith · Immune until you end the encounter.";
     if(f.kind.value==="miracle") form.querySelector(".arm4-effects").textContent="Miracles allow no Magic Resistance roll.";
     if(faith) form.querySelector(".arm4-effects").textContent="Simple die ≤ Faith + relic points · Includes beneficial magic.";

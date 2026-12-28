@@ -36,7 +36,7 @@ export function recoverySummary(s){
   return parts.join(" · ") || "Fully rested and unhurt";
 }
 function actions(s,actor){
-  if(s.dead||spellSum(actor,"noRecovery")) return [];
+  if(actor.flags?.["arm4-atelier"]?.certamen?.duel||s.dead||spellSum(actor,"noRecovery")) return [];
   const list=[];
   if(s.fatigue>s.sick) list.push(["rest","Recover Fatigue"]);
   if(spellSum(actor,"restore")||s.body<=spellSum(actor,"permanentLoss")&&!s.crisis&&s.body<5) return list;
@@ -183,6 +183,7 @@ export function recoveryDialog(actor,publish){
   </form>`;
   const form=dialog.querySelector("form"),f=form.elements;
   form.querySelector(".status").textContent=body[s.body]+" · "+fatigueLevels[s.fatigue]+" · "+recoverySummary(s);
+  if(actor.flags?.["arm4-atelier"]?.certamen?.duel) form.querySelector(".status").textContent+=" · Recovery unavailable during Certámen.";
   if(spellSum(actor,"noRecovery")) form.querySelector(".status").textContent+=" · Recovery suspended by tree form.";
   if(spellSum(actor,"slowRecovery")) form.querySelector(".status").textContent+=" · Time counts half while in stone.";
   if(spellSum(actor,"restore")) form.querySelector(".status").textContent+=" · Wound recovery paused during temporary healing.";

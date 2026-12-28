@@ -1,4 +1,4 @@
-# Ars Magica IV · Atelier 0.4.7
+# Ars Magica IV · Atelier 0.4.8
 
 Unofficial Fourth Edition game system for Foundry VTT 14. See the [complete changelog](changelog.md) for all releases. The interface uses English. Headings use Old English Text MT when available and local fallback fonts otherwise.
 
@@ -212,6 +212,17 @@ Multiply by the local rating. This implementation rounds half modifiers down. Fo
 - **Power level** previews an automatic or at-will power at the current location. A level of zero stops it. In weapon and armor editors, enter mundane scores and additional enchantment bonuses separately. Blank Power defaults to Magic. Only positive enchantments receive adjustments. This implementation floors each adjusted bonus at zero. Equipment rows show effective scores, and worn Protection feeds Soak. Combat rolls, laboratory work and study from vis remain future work.
 - For **Resist Magic → True Faith / relic**, enter personal and relic points. The True Faith Virtue defaults to one. A simple die at or below their sum records immunity to beneficial and hostile magic for the encounter. Choose **End encounter immunity** when it ends. Miracles bypass Magic Resistance. The storyguide manages Faith progression and divine intervention.
 
+## Certámen — pp. 51, 55, 73–74, 78–79, 265
+
+Open **Hermetic Arts → Certámen** on the challenger. One operator runs both sides. Use a GM or a user with ownership of both world Magi. Open the world sheets directly or use linked tokens. Take turns at the table and let one person submit each step. The offline preview supplies Octavia of Tremere as a practice opponent. Reloading the preview resets the challenge history.
+
+1. Choose an eligible opponent. A challenge counts even when declined. Only the other magus may issue the next challenge between this pair. Confirm that both are Hermetic magi and accept the Arts. By convention the challenger proposes the Technique and the defender the Form. The magus choosing the Form determines the phantasms. Select relevant owned Affinity Abilities. Adjust individual rolls for other circumstances.
+2. Both sheets store the duel in the actor flag `arm4-atelier.certamen`. Reopen Certámen from either sheet to continue. During the trance, participants have no physical defense and cannot perform other actions. The sheet blocks ordinary action rolls, spellcasting and rest. The storyguide handles physical attacks, other activities and the magic phase of a melee.
+3. **Roll contest** uses a stress die, Intelligence, Certámen, Technique and Form. A matching Art specialty adds one. The untrained Skill penalty is −3 and three additional botch dice. Each matching pawn adds five to this contest only. The total spent cannot exceed Certámen and each color is limited by the corresponding Art and stock. Spending is recorded even on a tie or botch. Check the base botch pool before rolling. Foreign realms and raw vis can add dice. Certámen has no separate aura score term in its printed formula.
+4. **Weaken now** compares stress + Intelligence + Certámen + margin against stress + Stamina + Certámen. Every full five points of excess costs one Fatigue level. The next roll uses the resulting condition. **Carry advantage** adds the whole margin to the next contest once. A tie consumes any saved advantage and advances the round. After a botch, enter the storyguide’s ruling on advantage or Fatigue and resolve any other consequences separately. No automatic Twilight or victory is assigned for a contest botch.
+5. **Check concentration** responds to an external distraction. Select the affected magus or both and enter the highest applicable Ease Factor. Fatigue loss alone never prompts this check. On failure accept the outcome or resume by agreement if both can continue. If both fail, the default is no victor. A concentration botch costs one Fatigue. Neither losing concentration nor surrender grants a Parma bypass. **End by agreement** closes a duel without a winner.
+6. Reducing the opponent to Unconscious through weakening grants one optional victory spell. Cast normally, check **Use Certámen victory spell**, choose the matching Arts and select only the defeated magus under Targets & duration. The attempt spends the privilege, including on failure. Normal costs, range and targeting apply. On the defeated sheet use **Resist Magic** with the corresponding chat hit. The spell bypasses Parma including shared protection, retaining Form resistance. The regular Parma remains in place. Waive the unused privilege in Certámen before entering another duel.
+
 ## Wizard’s Twilight and magical botches — pp. 35–36, 58, 74, 182–185, 188
 
 Open **Hermetic Arts → Wizard’s Twilight** on a Magus. The heading shows points and pending events. The original Twilight notes remain available. Existing characters start with zero tracked points. Use **Award Twilight points** once for prior episodes, including any apprenticeship points agreed for the Twilight Points Flaw. Do not generate good effects for that Flaw. Review awards carefully. The rules provide no way to remove points.
@@ -320,6 +331,10 @@ Existing character copies keep their notes and previously entered identifiers. T
 | `trait.pre` | Presence | `trait.com` | Communication |
 | `trait.dex` | Dexterity | `trait.qik` | Quickness |
 
+## Live-world checks for 0.4.8
+
+As GM, start a duel between two world Magi. Spend vis, reopen the defender after reload and carry a margin. Check both players’ Fatigue after weakening. Test surrender, reverse challenges and resuming after distraction. On a separate collapse, verify the one-use matching spell omits Parma but includes Form resistance. Check that the next regular spell uses Parma again.
+
 ## Live-world checks for 0.4.7
 
 On a disposable Magus, raise Vim from 4 to 5 and check that one point persists after reload. Assign prior points and check a multiple spell botch. Verify separate botch and control events, chat visibility, a pending award after reload, Ability XP, and the casting block at 24 points. Check the original notes and unrelated owned items after each update.
@@ -427,6 +442,7 @@ Page numbers refer to Ars Magica – The Art of Magic, Fourth Edition. A visible
 | 0.4.5 | Targets and spell effects, pp. 70–74, 103–160, 177–180 | Recipient selection, checks, damage, healing, modifiers and duration |
 | 0.4.6 | Spell profiles, pp. 107–160 | 184 spells with dedicated handling, repeated checks and an index for all 356 spells |
 | 0.4.7 | Wizard’s Twilight and botches, pp. 74, 182–185 | Points, control, lasting effects, history and Final Twilight |
+| 0.4.8 | Certámen, pp. 78–79 | Challenges, opposed rolls, saved advantage, Fatigue, concentration and victory spells |
 | 0.4.x | Further magic, pp. 64–79, 102–160 | Additional spell profiles and remaining magic rules |
 | 0.5.0 | Combat, pp. 161–192 | Play through a complete encounter including injuries and fatigue |
 | 1.0.0 | Complete core rules | Audit every chapter, test migrations and publish player and storyguide documentation |

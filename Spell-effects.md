@@ -1,4 +1,4 @@
-# Core spell effects · 0.4.7
+# Core spell effects · 0.4.8
 
 184 spells with dedicated handling · 172 manual entries
 

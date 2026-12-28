@@ -1,3 +1,4 @@
+import {certamenSummary,checkVictorySpell,victoryPatch} from "./certamen.mjs";
 import {twilightSummary,twDefect,spellBotch} from "./twilight.mjs";
 import {spellBonuses,spellSum} from "./spell-state.mjs";
 import {targetControls,checkTargets,aimAt} from "./targets.mjs";
@@ -62,7 +63,7 @@ export function castingBase(actor,o){
 export function castingPreview(actor,technique="Creo",form="Ignem"){
   const options=(list,key)=>list.map(name=>({name,selected:name===key,score:actor.system.arts[name].score}));
   const totals=["Spontaneous","Formulaic","Ritual"].map(kind=>({kind,value:castingBase(actor,{kind,technique,form}).base}));
-  return {twilight:twilightSummary(actor),techniques:options(techniques,technique),forms:options(forms,form),totals,vis:visSummary(visStock(actor)),parma:parmaState(actor).summary};
+  return {certamen:certamenSummary(actor),twilight:twilightSummary(actor),techniques:options(techniques,technique),forms:options(forms,form),totals,vis:visSummary(visStock(actor)),parma:parmaState(actor).summary};
 }
 export function refreshCasting(root,actor){
   const tech=root.querySelector("[data-cast-art=technique]"),form=root.querySelector("[data-cast-art=form]");
@@ -71,6 +72,7 @@ export function refreshCasting(root,actor){
   root.querySelector("[data-parma]").textContent=data.parma;
   root.querySelector("[data-vis]").textContent=data.vis;
   root.querySelector("[data-twilight]").textContent=data.twilight;
+  root.querySelector("[data-certamen]").textContent=data.certamen;
   for(const t of data.totals) root.querySelector('[data-base="'+t.kind+'"]').textContent=t.value;
   for(const select of [tech,form]) for(const opt of select.options) opt.textContent=opt.value+" "+actor.system.arts[opt.value].score;
   return [tech.value,form.value];
@@ -98,13 +100,17 @@ export async function castSpell(actor,o,d10){
   const spontaneous=kind==="Spontaneous",ritual=kind==="Ritual";
   if(!spontaneous && !ritual && kind!=="Formulaic") throw new Error("Unknown casting method.");
   if(!(spontaneous && level==null) && (!Number.isSafeInteger(level)||level<1)) throw new Error("Enter a positive spell level.");
-  const invalid=checkTargets(o);
+  const invalid=checkTargets(o)||checkVictorySpell(actor,o);
   if(invalid) throw new Error(invalid);
   const plan=visPlan(actor,o);
   if(plan.waste && !o.acceptWaste) throw new Error("Confirm the excess vis before casting.");
   const copies=o.copies??1;
   const notes=[],checks=[],patch={},attacks=[];
   let loss=0,result=null,achieved=0;
+  if(o.victory){
+    Object.assign(patch,victoryPatch(actor));
+    notes.push("Certámen · Victory spell spent. Ignore Parma, retain Form resistance.");
+  }
   if(plan.total) patch["flags.arm4-atelier.vis"]=plan.next;
   if(plan.summary) notes.push(plan.summary);
   function finish(){
@@ -229,7 +235,7 @@ export async function castSpell(actor,o,d10){
       const aim=await check(label+"Targeting","per","Finesse",targetingEase(aimAt(o,recipients[0])),bonuses,o.aimMode);
       if(!aim.success){notes.push(label+"Miss · Spell takes effect off target.");continue;}
     }
-    const attack={...penetration(actor,o,result.total),personal:!!o.personal,copy:copies>1?i+1:null,
+    const attack={...penetration(actor,o,result.total),victory:!!o.victory,personal:!!o.personal,copy:copies>1?i+1:null,
       level:achieved,casterKey:actor.uuid??actor.id,recipients,reach:o.reach,area:o.area,lasting:o.lasting,spellName:o.spellName};
     if(copies>1 && recipients.length) notes.push(label+recipients.map(t=>t.name).join(", "));
     if(o.spellName==="The Gift of Vigor") Object.assign(attack,{sourceFatigue:actor.system.fatigue,castingLoss:loss});
@@ -258,6 +264,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
       <label>Technique<select name="technique" required></select></label>
       <label>Form<select name="artForm" required></select></label>
     </div>
+    <label hidden><input type="checkbox" name="victory"><span></span></label>
     <label><span>Spell level</span><input name="level" type="number" min="1"></label>
     <label><input name="spend" type="checkbox"><span>Expend one Fatigue · divide by 2</span></label>
     <label>Die<select name="mode"><option>Simple</option><option>Stress</option></select></label>
@@ -280,6 +287,11 @@ export function castingDialog(actor,spell,publish,selection=[],others){
     <footer><button type="button">Cancel</button><button type="submit">Cast</button></footer>
   </form>`;
   const form=dialog.querySelector("form"),f=form.elements;
+  const prize=actor.flags?.["arm4-atelier"]?.certamen?.prize;
+  if(prize){
+    f.victory.parentElement.hidden=false;
+    f.victory.nextElementSibling.textContent="Use Certámen victory spell · "+prize.technique+" "+prize.form+" → "+prize.name;
+  }
   form.querySelector("h2").textContent=kind+" · "+(spell?.name??"Magic");
   for(const [input,group,key] of [[f.technique,techniques,spontaneous?selection[0]:s.technique],[f.artForm,forms,spontaneous?selection[1]:s.form]]){
     if(!key) input.add(new Option("Choose…",""));
@@ -322,7 +334,8 @@ export function castingDialog(actor,spell,publish,selection=[],others){
     f.pool.disabled=f.pool.parentElement.hidden=o.mode!=="Stress"&&!o.fast&&!o.maintain&&!o.distraction&&!o.aim&&o.copies===1;
     f.stake.disabled=f.stake.parentElement.hidden=o.mode!=="Stress"||o.text||o.copies>1||actor.system.current<=0||actor.system.current>actor.system.confidence;
     if(f.stake.disabled) f.stake.value="0";
-    const targetError=readTargets(o);
+    o.victory=f.victory.checked;
+    const targetError=readTargets(o)||checkVictorySpell(actor,o);
     f.penModifier.disabled=f.penModifier.parentElement.hidden=o.personal;
     Object.assign(o,{stake:f.stake.valueAsNumber,focus:!f.focus.disabled&&f.focus.checked?Number(s.focusBonus):0,
       modifier:f.modifier.valueAsNumber,voice:f.voice.value,gesture:f.gesture.value,
@@ -356,7 +369,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
   update();
   form.querySelector("button").onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
-  const snapshot=()=>JSON.stringify([recoveryState(actor),actor.system.confidence,actor.system.current,visStock(actor),actor.system.arts,actor.flags?.["arm4-atelier"]?.twilight]);
+  const snapshot=()=>JSON.stringify([recoveryState(actor),actor.system.confidence,actor.system.current,visStock(actor),actor.system.arts,actor.flags?.["arm4-atelier"]?.twilight,actor.flags?.["arm4-atelier"]?.certamen]);
   const before=snapshot();
   form.onsubmit=async event=>{
     event.preventDefault();

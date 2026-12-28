@@ -136,7 +136,7 @@ export function condition(actor){
   const recovery=actor.flags?.["arm4-atelier"]?.recovery;
   const special=recovery?.body===b && (recovery.dead?"Fatal result":recovery.coma?"Coma":"");
   const twilight=actor.flags?.["arm4-atelier"]?.twilight;
-  const blocked=[twilight?.points>=24&&"Final Twilight",twilight?.out&&"Unconscious after magical botch",actor.system.decrepitude>=10 && "Died of old age",special,effectsOf(actor).find(e=>e.block)?.block,b===5 && body[b],f===5 && fatigueLevels[f]].filter(Boolean).join(" / ");
+  const blocked=[actor.flags?.["arm4-atelier"]?.certamen?.duel&&"Certámen trance",twilight?.points>=24&&"Final Twilight",twilight?.out&&"Unconscious after magical botch",actor.system.decrepitude>=10 && "Died of old age",special,effectsOf(actor).find(e=>e.block)?.block,b===5 && body[b],f===5 && fatigueLevels[f]].filter(Boolean).join(" / ");
   const summary=blocked ? blocked+" · No actions" :
     "Wounds "+wounds+" · Fatigue "+fatigue+" · Total "+(wounds+fatigue);
   return {wounds,fatigue,blocked,enduring,summary:summary+(enduring?" · Enduring Constitution":"")};

@@ -205,3 +205,10 @@ dialog.arm4-twilight {width:min(490px,94vw);max-height:88vh;overflow:auto}
 .arm4-twilight ol {max-height:190px;overflow:auto;padding-left:28px;overflow-wrap:anywhere;font:14px/1.5 Georgia}
 .arm4-twilight li {border-bottom:1px solid #aa885666;padding:4px 0}
 .arm4-twilight [hidden] {display:none!important}
+
+dialog.arm4-duel {width:min(610px,94vw);max-height:88vh;overflow:auto}
+.arm4-duel .duelists {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.arm4-duel .duelists section {padding:10px;background:#fff9e854;border:1px solid #aa8856;overflow-wrap:anywhere;font-size:14px}
+.arm4-duel .duelists strong {display:block;color:#762617;font:bold 17px Georgia;margin-bottom:5px}
+.arm4-duel .duelists input[type=number] {width:37%}
+.arm4-duel [hidden] {display:none!important}
