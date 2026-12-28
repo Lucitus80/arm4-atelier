@@ -1,3 +1,4 @@
+import {twilightDialog,vimProgress} from "./twilight.mjs";
 import {spellDialog} from "./spell-effects.mjs";
 import {spellSummary} from "./spell-state.mjs";
 import {visDialog} from "./vis.mjs";
@@ -59,6 +60,7 @@ class AtelierSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) {
       realms(){
         if(this.isEditable) realmDialog(this.actor,build=>postCheck(this.actor,build));
       },
+      twilight(){if(this.isEditable && this.actor.type==="magus") twilightDialog(this.actor,build=>postCheck(this.actor,build));},
       parma(){
         if(this.isEditable && this.actor.type==="magus") parmaDialog(this.actor);
       },
@@ -155,6 +157,11 @@ class AtelierSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) {
 }
 
 Hooks.on?.("preUpdateActor",(actor,changes)=>{
+  const vim=changes.system?.arts?.Vim?.score??changes["system.arts.Vim.score"];
+  if(vim!=null&&!changes.flags?.["arm4-atelier"]?.twilight&&!changes["flags.arm4-atelier.twilight"]){
+    const state=vimProgress(actor,vim);
+    if(state) ((changes.flags??={})["arm4-atelier"]??={}).twilight=state;
+  }
   const fatigueLevel=changes.system?.fatigue??changes["system.fatigue"];
   const sick=actor.flags?.["arm4-atelier"]?.sick;
   if(sick && fatigueLevel!=null && Number(fatigueLevel)<sick &&

@@ -1,3 +1,4 @@
+import {twDefect} from "./twilight.mjs";
 import {spellSum} from "./spell-state.mjs";
 import {appliesTo} from "./targets.mjs";
 import {spellRule,effectControls,resolveEffect,appendEffect,spellSnapshot,naturalSpec} from "./spell-effects.mjs";
@@ -10,7 +11,7 @@ const magicName=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
 const magicItem=(actor,type,name)=>Array.from(actor.items??[]).find(i=>i.type===type && magicName(i.name)===magicName(name));
 const magicScore=(actor,name)=>Number(magicItem(actor,"ability",name)?.system.score)||0;
 const innate=a=>!!magicItem(a,"virtue","Magic Resistance");
-const formBonus=(a,key)=>magicItem(a,"flaw","Limited Magic Resistance")?0:a.system.arts?.[key]?.score??0;
+const formBonus=(a,key)=>magicItem(a,"flaw","Limited Magic Resistance")?0:Math.floor((a.system.arts?.[key]?.score??0)/(twDefect(a,key)===1?2:1));
 export function penetration(actor,o,total){
   const skill=magicItem(actor,"ability","Penetration");
   const weak=Array.from(actor.items??[]).some(i=>i.type==="flaw" && magicName(i.name)==="weak magic" &&
@@ -151,6 +152,11 @@ export async function resistMagic(actor,o,d10){
   const penalty=spellSum(actor,"allRolls");
   if(penalty) bonuses.push({label:"Spell effects",value:penalty});
   const result=await resolveCheck({mode:"Stress",bonuses,ease:natural?o.target:null,botchDice:auraPool(actor,o.pool??1,o.power??"Magic")+spellSum(actor,"extraDice")},d10);
+  if(!natural&&(actor.type==="magus"&&twDefect(actor,o.form)===2||o.provider&&twDefect(o.provider,o.form)===2)){
+    const half=Math.floor(result.total/2);
+    result.bonuses.push({label:"Major Magical Deficiency",value:half-result.total});
+    result.total=half;
+  }
   if(!natural && !result.botches) result.success=result.total===o.target?null:result.total>o.target;
   const note=result.success===null?"Tie · Storyguide decides.":
     result.success?o.kind==="vision"?"Detection noticed · Vision continues.":"Spell blocked."+(natural?"":" Magic repelled · Source unknown."):

@@ -1,4 +1,4 @@
-# Ars Magica IV · Atelier 0.4.6
+# Ars Magica IV · Atelier 0.4.7
 
 Unofficial Fourth Edition game system for Foundry VTT 14. See the [complete changelog](changelog.md) for all releases. The interface uses English. Headings use Old English Text MT when available and local fallback fonts otherwise.
 
@@ -175,7 +175,7 @@ Use a Magus. In **Hermetic Arts**, select a Technique and Form. The three previe
 - Choose Simple in calm conditions or Stress under pressure. Mastered spells use Simple for ordinary casting. Set the Stress botch pool for the circumstances. Confidence uses the minimum successful total as its target, or level 1 for an unspecified spontaneous effect. Magical botches use the failed-cast cost and flag the unintended effect for the storyguide.
 - **Requisites & casting conditions** recognizes full Art names in Requisites and applies the lowest score within each group. Casting Requisites mark optional choices with an asterisk. Check the selection against the spell text, especially alternatives or abbreviations. Voice and gesture adjustments stack on non-ritual casts. No gestures removes ENC. A listed focus bonus can be selected. Use Other modifier for remaining adjustments. The local aura is already included.
 
-The chat card reports the die, bonuses, threshold and outcome. Vis, Fatigue and Confidence changes are saved together after posting. The storyguide resolves Twilight.
+The chat card reports the die, bonuses, threshold and outcome. Vis, Fatigue and Confidence changes are saved together after posting. Use **Hermetic Arts → Wizard’s Twilight** to resolve pending botches and episodes.
 
 ## Raw vis and casting options — pp. 34–37, 67, 70–78, 244–245
 
@@ -211,6 +211,17 @@ Multiply by the local rating. This implementation rounds half modifiers down. Fo
 - Check **Inside a regio** to use the local rating as the current level. **Regio boundary** checks Perception plus an eligible owned talent, or Perception alone for accidental passage when lost. The Ease Factor is 5 plus twice the absolute level difference, adjusted for conditions and associated objects. Level 0 is outside. Set the destination manually after crossing. In a non-Magic regio, vis use doubles the whole botch pool. Vis-related dice are included automatically.
 - **Power level** previews an automatic or at-will power at the current location. A level of zero stops it. In weapon and armor editors, enter mundane scores and additional enchantment bonuses separately. Blank Power defaults to Magic. Only positive enchantments receive adjustments. This implementation floors each adjusted bonus at zero. Equipment rows show effective scores, and worn Protection feeds Soak. Combat rolls, laboratory work and study from vis remain future work.
 - For **Resist Magic → True Faith / relic**, enter personal and relic points. The True Faith Virtue defaults to one. A simple die at or below their sum records immunity to beneficial and hostile magic for the encounter. Choose **End encounter immunity** when it ends. Miracles bypass Magic Resistance. The storyguide manages Faith progression and divine intervention.
+
+## Wizard’s Twilight and magical botches — pp. 35–36, 58, 74, 182–185, 188
+
+Open **Hermetic Arts → Wizard’s Twilight** on a Magus. The heading shows points and pending events. The original Twilight notes remain available. Existing characters start with zero tracked points. Use **Award Twilight points** once for prior episodes, including any apprenticeship points agreed for the Twilight Points Flaw. Do not generate good effects for that Flaw. Review awards carefully. The rules provide no way to remove points.
+
+1. **Spell botch** records the spell and severity. A casting roll with two or more botches automatically checks for Twilight when the magus already has points. This implements the guideline on p. 183. The storyguide can call for a check on a single botch, a magical trap, laboratory mishap or other exposure. Targeting and Concentration rolls are separate from the spell roll. Choose the consequence on p. 74 and any discretionary points. Caster overwhelmed tests Stamina against 6 and can block actions until awakened. Caster addled records Simple-Minded. Resolve changes to targets, scenery and spell behavior at the table. Avoiding Twilight does not cancel the original botch.
+2. **Check for Twilight** rolls a stress die with current points and Enigmatic Wisdom against 24. Entry adds a simple die less Wisdom, at least one point. At 24 accumulated points the magus enters Final Twilight and ordinary actions and casting are blocked. The sheet and history remain available.
+3. **Control** can wait until the scene is ready. Intelligence, Enigmatic Wisdom and Strong-Willed (+3) modify a stress die. Intensity uses a simple die plus the dominant aura rating captured at exposure, regardless of realm. Enter any assistance and storyguide intensity adjustments. Higher control gives a good result. Lower control gives a bad result. The book leaves ties open, so the storyguide chooses the table. This implementation treats a control botch as a bad result. A table zero gives an effect from that table and a further control check. A zero on the replacement die repeats that die.
+4. **Apply** resolves pending choices. Select a highest Art for increased understanding. Art improvement uses three times a simple die, at least one and at most three levels. XP is progress toward the next score. Ability awards advance an eligible owned Ability. Import missing Abilities before applying the award. A new Affinity records half the rolled XP rounded down for allocation. Select the affected Art for a deficiency or describe a defect. The affliction option starts at score 1 and can be edited in Aging. **Record ruling** handles special effects and storyguide substitutions.
+5. **History** retains results and notes in the actor flag `arm4-atelier.twilight`. Use **Record an episode note** for time, bodily control and the touch of magic. The storyguide sets duration. Temporary Twilight leaves physical control to the table. Lasting marks such as loss of Gentle Gift are recorded separately from owned items. Reconcile narrative Flaws and Virtues on the sheet manually. Clumsy Magic applies the Finesse penalty and automatic targeting botch on a zero. Minor deficiency halves the working Art for casting, vis limits and Form resistance. Major deficiency halves applicable casting and resistance totals, rounded down.
+6. Raising Vim through a new multiple of five adds a point per threshold. Lowering a score does not restore eligibility for earlier thresholds. Check existing Vim progress when importing a character. Use **Longevity potion** in the first year of reliance and every twenty years afterward. The system does not advance this calendar automatically.
 
 ## Resolving spell effects — pp. 70–74, 103–105, 107–160, 177–180
 
@@ -308,6 +319,10 @@ Existing character copies keep their notes and previously entered identifiers. T
 | `trait.str` | Strength | `trait.sta` | Stamina |
 | `trait.pre` | Presence | `trait.com` | Communication |
 | `trait.dex` | Dexterity | `trait.qik` | Quickness |
+
+## Live-world checks for 0.4.7
+
+On a disposable Magus, raise Vim from 4 to 5 and check that one point persists after reload. Assign prior points and check a multiple spell botch. Verify separate botch and control events, chat visibility, a pending award after reload, Ability XP, and the casting block at 24 points. Check the original notes and unrelated owned items after each update.
 
 ## Live-world checks for 0.4.6
 
@@ -411,6 +426,7 @@ Page numbers refer to Ars Magica – The Art of Magic, Fourth Edition. A visible
 | 0.4.4 | Spell compendiums, pp. 107–160, 268–269 | 356 editable spells, ten Forms and 50 Technique folders |
 | 0.4.5 | Targets and spell effects, pp. 70–74, 103–160, 177–180 | Recipient selection, checks, damage, healing, modifiers and duration |
 | 0.4.6 | Spell profiles, pp. 107–160 | 184 spells with dedicated handling, repeated checks and an index for all 356 spells |
+| 0.4.7 | Wizard’s Twilight and botches, pp. 74, 182–185 | Points, control, lasting effects, history and Final Twilight |
 | 0.4.x | Further magic, pp. 64–79, 102–160 | Additional spell profiles and remaining magic rules |
 | 0.5.0 | Combat, pp. 161–192 | Play through a complete encounter including injuries and fatigue |
 | 1.0.0 | Complete core rules | Audit every chapter, test migrations and publish player and storyguide documentation |

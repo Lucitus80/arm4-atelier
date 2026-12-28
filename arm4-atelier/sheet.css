@@ -196,3 +196,12 @@ dialog.arm4-casting {width:min(440px,96vw)}
 .arm4-casting details p {white-space:pre-wrap;max-height:190px;overflow:auto;font-size:15px}
 .arm4-casting [data-apply] small {display:block;color:#762617}
 .arm4-casting [data-apply][hidden] {display:none}
+
+dialog.arm4-twilight {width:min(490px,94vw);max-height:88vh;overflow:auto}
+.arm4-twilight .tw-guide,.arm4-twilight .tw-marks {font:14px/1.35 Georgia;color:#56351f;overflow-wrap:anywhere}
+.arm4-twilight textarea {width:51%;flex-shrink:0;background:#fff9e8;color:#382117;border:1px solid #aa8856;font:14px Georgia}
+.arm4-twilight select {flex-shrink:0}
+.arm4-twilight summary {cursor:pointer;font-weight:bold;color:#762617}
+.arm4-twilight ol {max-height:190px;overflow:auto;padding-left:28px;overflow-wrap:anywhere;font:14px/1.5 Georgia}
+.arm4-twilight li {border-bottom:1px solid #aa885666;padding:4px 0}
+.arm4-twilight [hidden] {display:none!important}

@@ -85,6 +85,9 @@
         <div class="register-title ward-line"><strong data-vis>{{../casting.vis}}</strong>
           {{#if @root.editable}}<button type="button" data-action="vis">Raw Vis</button>{{/if}}
         </div>
+        <div class="register-title ward-line"><strong data-twilight>{{../casting.twilight}}</strong>
+          {{#if @root.editable}}<button type="button" data-action="twilight">Wizard’s Twilight</button>{{/if}}
+        </div>
         <div class="casting-pair">
           <label>Technique<select data-cast-art="technique">{{#each ../casting.techniques}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}} {{score}}</option>{{/each}}</select></label>
           <label>Form<select data-cast-art="form">{{#each ../casting.forms}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}} {{score}}</option>{{/each}}</select></label>

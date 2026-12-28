@@ -2,6 +2,13 @@
 
 This file tracks every released version of arm4-atelier, newest first. Add one entry for each release, including patch releases. The separate ars-magica-4e prototype has its own history.
 
+## 0.4.7 — Wizard’s Twilight and magical botches
+
+- Added the Twilight counter, episode history and pending decisions to Hermetic Arts without replacing existing notes.
+- Added casting botch severity and consequences, automatic checks for multiple botches with existing points, manual exposures, delayed control, aura intensity and both effect tables.
+- Added Art and Ability advancement, writing limits, lasting marks, deficiencies, Clumsy Magic, afflictions, Vim thresholds, longevity milestones and Final Twilight.
+- Added an English guide and tests for the printed example, ties, repeat rolls, XP, permanent consequences and the offline preview.
+
 ## 0.4.6 — Extended spell effects
 
 - Configured [Lucitus80/arm4-atelier](https://github.com/Lucitus80/arm4-atelier) as the default GitHub release destination.

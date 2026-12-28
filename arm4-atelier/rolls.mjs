@@ -97,6 +97,8 @@ export function rollEffects(actor,item,key) {
       } else if(scope===item?.type && target===normalized(item.name)) automatic.push(effect);
     }
   }
+  if(item?.type==="ability"&&normalized(item.name)==="finesse"&&actor.flags?.["arm4-atelier"]?.twilight?.marks?.includes("Clumsy Magic")&&
+      !automatic.some(b=>b.label==="Clumsy Magic")) automatic.push({label:"Clumsy Magic",value:-3});
   return {automatic,optional};
 }
 
@@ -133,7 +135,8 @@ export function condition(actor){
   const wounds=berserk?0:penalty(b), fatigue=berserk?0:penalty(f);
   const recovery=actor.flags?.["arm4-atelier"]?.recovery;
   const special=recovery?.body===b && (recovery.dead?"Fatal result":recovery.coma?"Coma":"");
-  const blocked=[actor.system.decrepitude>=10 && "Died of old age",special,effectsOf(actor).find(e=>e.block)?.block,b===5 && body[b],f===5 && fatigueLevels[f]].filter(Boolean).join(" / ");
+  const twilight=actor.flags?.["arm4-atelier"]?.twilight;
+  const blocked=[twilight?.points>=24&&"Final Twilight",twilight?.out&&"Unconscious after magical botch",actor.system.decrepitude>=10 && "Died of old age",special,effectsOf(actor).find(e=>e.block)?.block,b===5 && body[b],f===5 && fatigueLevels[f]].filter(Boolean).join(" / ");
   const summary=blocked ? blocked+" · No actions" :
     "Wounds "+wounds+" · Fatigue "+fatigue+" · Total "+(wounds+fatigue);
   return {wounds,fatigue,blocked,enduring,summary:summary+(enduring?" · Enduring Constitution":"")};

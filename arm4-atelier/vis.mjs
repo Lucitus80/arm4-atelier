@@ -1,3 +1,4 @@
+import {twDefect} from "./twilight.mjs";
 import {spellSum} from "./spell-state.mjs";
 import {techniques,forms} from "./layout.mjs";
 import {realmItem,localAura,auraEffect} from "./aura.mjs";
@@ -53,7 +54,8 @@ export function visPlan(actor,o){
   const per=cost+boost,total=per*copies;
   const stock=visStock(actor),arts=actor.system.arts;
   if(!techniques.includes(t)||!forms.includes(f)) throw new Error("Choose both Arts.");
-  const ts=arts[t].score,fs=arts[f].score,limit=Math.max(ts,fs);
+  const capacity=k=>twDefect(actor,k)===1?Math.floor(arts[k].score/2):arts[k].score;
+  const ts=capacity(t),fs=capacity(f),limit=Math.max(ts,fs);
   const technique=o.techPawns??Math.min(total,stock[t],Math.max(Math.min(total,ts),total-Math.min(stock[f],fs)));
   const form=total-technique;
   if(![boost,total,technique,form,copies].every(n=>Number.isSafeInteger(n)&&n>=0)||copies<1||copies>100)

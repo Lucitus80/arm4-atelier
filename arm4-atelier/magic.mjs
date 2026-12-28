@@ -1,3 +1,4 @@
+import {twilightSummary,twDefect,spellBotch} from "./twilight.mjs";
 import {spellBonuses,spellSum} from "./spell-state.mjs";
 import {targetControls,checkTargets,aimAt} from "./targets.mjs";
 import {visStock,visSummary,visPlan,castDice} from "./vis.mjs";
@@ -26,8 +27,9 @@ export function castingBase(actor,o){
   const add=(label,value)=>parts.push({label,value});
   for(const [primary,group] of [[o.technique,techniques],[o.form,forms]]){
     const choices=[primary,...(o.requisites??[]).filter(a=>group.includes(a))];
-    const lowest=choices.reduce((a,b)=>arts[b].score<arts[a].score?b:a);
-    add(lowest===primary?primary:primary+" limited by "+lowest,arts[lowest].score);
+    const effective=k=>twDefect(actor,k)===1?Math.floor(arts[k].score/2):arts[k].score;
+    const lowest=choices.reduce((a,b)=>effective(b)<effective(a)?b:a);
+    add(lowest===primary?primary:primary+" limited by "+lowest,effective(lowest));
   }
   const key=o.kind==="Spontaneous"?"int":"sta";
   add(traits[key],actor.system.traits[key].score);
@@ -52,13 +54,15 @@ export function castingBase(actor,o){
   if(o.focus) add("Spell focus",o.focus);
   parts.push(...auraEffect(actor).parts);
   if(o.modifier) add("Modifier",o.modifier);
-  return {parts,base:parts.reduce((sum,b)=>sum+b.value,0)};
+  const major=[o.technique,o.form,...(o.requisites??[])].some(a=>twDefect(actor,a)===2);
+  const base=parts.reduce((sum,b)=>sum+b.value,0);
+  return {parts,major,base:major?Math.floor(base/2):base};
 }
 
 export function castingPreview(actor,technique="Creo",form="Ignem"){
   const options=(list,key)=>list.map(name=>({name,selected:name===key,score:actor.system.arts[name].score}));
   const totals=["Spontaneous","Formulaic","Ritual"].map(kind=>({kind,value:castingBase(actor,{kind,technique,form}).base}));
-  return {techniques:options(techniques,technique),forms:options(forms,form),totals,vis:visSummary(visStock(actor)),parma:parmaState(actor).summary};
+  return {twilight:twilightSummary(actor),techniques:options(techniques,technique),forms:options(forms,form),totals,vis:visSummary(visStock(actor)),parma:parmaState(actor).summary};
 }
 export function refreshCasting(root,actor){
   const tech=root.querySelector("[data-cast-art=technique]"),form=root.querySelector("[data-cast-art=form]");
@@ -66,6 +70,7 @@ export function refreshCasting(root,actor){
   const data=castingPreview(actor,tech.value,form.value);
   root.querySelector("[data-parma]").textContent=data.parma;
   root.querySelector("[data-vis]").textContent=data.vis;
+  root.querySelector("[data-twilight]").textContent=data.twilight;
   for(const t of data.totals) root.querySelector('[data-base="'+t.kind+'"]').textContent=t.value;
   for(const select of [tech,form]) for(const opt of select.options) opt.textContent=opt.value+" "+actor.system.arts[opt.value].score;
   return [tech.value,form.value];
@@ -76,7 +81,8 @@ export function ritualCost(level){
 }
 function abilityParts(actor,name){
   const item=realmItem(actor,"ability",name);
-  return [{label:name,value:Number(item?.system.score)||0},...(item?rollEffects(actor,item,"").automatic:[])];
+  const effects=rollEffects(actor,item??{type:"ability",name,system:{}},"").automatic;
+  return [{label:name,value:Number(item?.system.score)||0},...effects];
 }
 export function fastDefense(level,penetration){
   if(penetration!=null) return level>0 && level*2>=penetration?"Spell warded off":"Spell penetrates";
@@ -119,6 +125,10 @@ export async function castSpell(actor,o,d10){
     if(key==="per" && wornArmor(actor).perception) bonuses.push({label:"Helmet",value:wornArmor(actor).perception});
     if(skill==="Concentration" && o.mastered) bonuses.push({label:"Mastery",value:1});
     const r=await resolveCheck({mode,ease,bonuses,botchDice:(o.pool??1)+spellSum(actor,"extraDice")},d10);
+    if(title.endsWith("Targeting")&&r.dice[0]===0&&
+      (realmItem(actor,"flaw","Clumsy Magic")||actor.flags?.["arm4-atelier"]?.twilight?.marks?.includes("Clumsy Magic"))){
+      r.botches=Math.max(1,r.botches);r.success=false;notes.push("Clumsy Magic · Automatic targeting botch.");
+    }
     checks.push({title,result:r});
     return r;
   }
@@ -167,10 +177,15 @@ export async function castSpell(actor,o,d10){
     const paid=Math.min(remaining,plan.per);
     remaining-=paid;
     const failed=interrupted || paid<plan.cost || o.missingFocus;
-    const {parts}=castingBase(actor,{...o,usableBoost:Math.max(0,paid-plan.cost)});
+    const {parts,major}=castingBase(actor,{...o,usableBoost:Math.max(0,paid-plan.cost)});
     const target=spontaneous?(level??1)*divisor:o.text?level:level-10;
-    result=await confidenceCheck({mode:dice.mode,ease:target,bonuses:parts,botchDice:dice.pool},d10,
+    result=await confidenceCheck({mode:dice.mode,ease:major?target*2:target,bonuses:parts,botchDice:dice.pool},d10,
       dice.mode==="Stress" && !failed && !o.text?o.stake??0:0,actor.system);
+    if(major){
+      const adjusted=Math.floor(result.total/2);
+      result.bonuses.push({label:"Major Magical Deficiency",value:adjusted-result.total});
+      result.total=adjusted;result.ease=target;
+    }
     if(result.confidence){
       patch["system.confidence"]=result.confidence.confidence;
       patch["system.current"]=result.confidence.current;
@@ -195,7 +210,11 @@ export async function castSpell(actor,o,d10){
     checks.push({title:label+kind,result});
     const raw=spontaneous?Math.max(0,Math.floor(result.total/divisor)):level;
     achieved=failed||result.botches||(!spontaneous&&!result.success)?0:o.care?Math.min(raw,level):raw;
-    if(result.botches) notes.push(label+"Magical botch · Storyguide determines the unintended effect.");
+    if(result.botches){
+      await spellBotch(actor,{checks,notes,patch},d10,result.botches,label+(o.spellName||kind)+" · "+o.technique+" "+o.form);
+      notes.push("Open Wizard’s Twilight to resolve the botch.");
+      if(patch["flags.arm4-atelier.twilight"]?.points>=24) break;
+    }
     else if(failed) notes.push(label+"Casting failed · "+(interrupted?"Concentration broken":o.missingFocus?"Required focus absent":"Insufficient effective vis"));
     else if(spontaneous) notes.push("Casting total "+result.total+" ÷ "+divisor+" · Level "+achieved+" · "+
       (!achieved?"No effect":result.success?"Effect level reached":"A lesser effect may be possible"));
@@ -315,9 +334,10 @@ export function castingDialog(actor,spell,publish,selection=[],others){
     const box=form.querySelector(".arm4-effects");
     box.textContent="";
     if(valid){
-      const {parts,base}=castingBase(actor,o);
+      const {parts,base,major}=castingBase(actor,o);
       const line=document.createElement("strong");
       line.textContent=(o.mastered?"Mastered · ":"")+"Casting total · "+o.mode+" die "+(base+o.stake>=0?"+ ":"− ")+Math.abs(base+o.stake);
+      if(major) line.textContent="Major Magical Deficiency · Halve the total including the die";
       box.append(line,document.createElement("br"),parts.map(b=>b.label+" "+b.value).join(" · ")+(o.stake?" · Confidence +"+o.stake:""));
       const pen=penetration(actor,o,0);
       box.append(document.createElement("br"),o.personal?"Bypasses Magic Resistance":"Penetration · "+(pen.weak?"Half casting roll":"Casting roll")+" + ("+pen.bonus+")");
@@ -336,7 +356,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
   update();
   form.querySelector("button").onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
-  const snapshot=()=>JSON.stringify([recoveryState(actor),actor.system.confidence,actor.system.current,visStock(actor),actor.system.arts]);
+  const snapshot=()=>JSON.stringify([recoveryState(actor),actor.system.confidence,actor.system.current,visStock(actor),actor.system.arts,actor.flags?.["arm4-atelier"]?.twilight]);
   const before=snapshot();
   form.onsubmit=async event=>{
     event.preventDefault();
