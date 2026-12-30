@@ -1,3 +1,4 @@
+import {goldPool} from "./bond-state.mjs";
 import {techniques,forms,fatigue as fatigueLevels} from "./layout.mjs";
 import {condition,conditionEffects,resolveCheck,resultCard,rollEffects} from "./rolls.mjs";
 import {visStock,visPlan} from "./vis.mjs";
@@ -107,7 +108,7 @@ export async function resolveDuel(pair,o,d10){
     if(settings.modifier) bonuses.push(duelPart("Adjustment",settings.modifier));
     const pawns=plan?.total??0,base=(settings.pool??1)+spellSum(a,"extraDice")+(item?0:3);
     const result=await resolveCheck({mode:"Stress",bonuses,ease:focus?o.ease:null,
-      botchDice:focus?base:auraPool(a,base+pawns,"Magic",pawns>0)},d10);
+      botchDice:focus?base:goldPool(a,auraPool(a,base+pawns,"Magic",pawns>0))},d10);
     if(contest&&[d.technique,d.form].some(k=>twDefect(a,k)===2)){
       const half=Math.floor(result.total/2);
       result.bonuses.push(duelPart("Major Magical Deficiency",half-result.total));result.total=half;

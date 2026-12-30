@@ -227,3 +227,18 @@ dialog.arm4-device {width:min(540px,94vw);max-height:88vh;overflow:auto}
 .arm4-lab label :is(select,input:not([type=checkbox]),textarea) {width:62%;min-width:0}
 .arm4-lab .lab-hint {display:block;font-style:italic;line-height:1.35}
 
+
+.arm4-device .exp-options {border-block:1px solid #aa8856;padding:0 6px;background:#a75a2310}
+.arm4-device .exp-options small {display:block;margin:6px 0;color:#762617;line-height:1.35}
+.arm4-device .exp-options textarea {width:60%;min-height:48px;color:#382117;background:#fff9e8}
+
+.arm4-device details .log {white-space:pre-line;overflow-wrap:anywhere;max-height:180px;overflow:auto;padding:8px 0}
+.arm4-device summary {cursor:pointer;font-weight:bold}
+
+
+.arm4-book .familiar-stats {grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0}
+.arm4-book [data-bond] {line-height:1.35;color:var(--red)}
+.arm4-device .quality-chooser {border-block:1px solid #aa8856;padding:6px 0}
+.arm4-device .chosen button {display:block;text-align:left;background:#ead8ae;font-weight:normal;margin-top:3px}
+@media (max-width:620px){.arm4-book .familiar-stats {grid-template-columns:repeat(2,minmax(0,1fr))}}
+

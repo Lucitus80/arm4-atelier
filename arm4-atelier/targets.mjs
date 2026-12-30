@@ -1,3 +1,4 @@
+import {bondPartner} from "./bond-state.mjs";
 import {spellSum} from "./spell-state.mjs";
 // ArM4 pp. 71–73 and 103–105. The area affected and the casting range are separate.
 export const actorKey=a=>a.uuid??a.id;
@@ -17,7 +18,10 @@ export function aimAt(o,t){
 }
 export function checkTargets(o){
   const list=o.recipients??[],copies=o.copies??1;
-  if(o.spellName==="Spontaneous" && ["Season","Year","Permanent","Instant"].includes(o.lasting)) return "Spontaneous duration cannot exceed Moon.";
+  if((o.kind==="Spontaneous"||o.spellName==="Spontaneous") && ["Season","Year","Permanent","Instant"].includes(o.lasting)) return "Spontaneous duration cannot exceed Moon.";
+  if(!o.link&&o.reach==="Arcane Connection")return "Confirm physical arcane connection.";
+  if(o.unseen&&!o.link)return "An unseen target requires an arcane connection.";
+  if(o.kind==="Spontaneous"&&o.ritualOnly)return "This effect requires a ritual.";
   if(!list.length) return "";
   if(new Set(list.map(a=>a.key)).size!==list.length) return "Duplicate target.";
   if(["Individual","Small"].includes(o.area) && list.length>copies) return "One recipient per copy.";
@@ -26,12 +30,17 @@ export function checkTargets(o){
     if(o.reach==="Personal" && !a.self && o.area==="Individual") return "Personal range requires the caster.";
     if(!a.self && limit && (a.paces==null || !Number.isFinite(a.paces) || a.paces<0 || a.paces>limit)) return "Enter distance up to "+limit+" paces for "+a.name+".";
   }
-  if(!o.confirmed && (["Touch","Eye","Sight","Arcane Connection","Special"].includes(o.reach) || !["Individual","Small"].includes(o.area) || list.length>12))
+  if(!o.confirmed && (["Touch","Eye","Sight","Special"].includes(o.reach) || !["Individual","Small"].includes(o.area) || list.length>12))
     return "Confirm range, area and any special requirements.";
   return "";
 }
+export function linkedCast(c,a){
+  const partner=bondPartner(a);
+  return !!c?.castId&&partner?.flags?.["arm4-atelier"]?.linkedCasts?.includes(c.castId)&&
+    c.recipients?.some(t=>t.key===actorKey(partner))&&!c.recipients.some(t=>t.key===actorKey(a));
+}
 export function appliesTo(c,a){
-  return !c.recipients?.length || c.recipients.some(t=>t.key===actorKey(a));
+  return !c.recipients?.length || c.recipients.some(t=>t.key===actorKey(a))||!!linkedCast(c,a);
 }
 export function targetControls(form,actor,spell,others){
   const f=form.elements,s=spell?.system??{},panel=form.querySelector("[data-recipients]");
@@ -43,6 +52,9 @@ export function targetControls(form,actor,spell,others){
     <label>Range<select name="reach"></select></label><label>Duration<select name="lasting"></select></label>
     <label>Target<select name="area"></select></label><small></small>
     <div class="recipient-list"></div>
+    <label><input name="unseen" type="checkbox">Unseen target</label>
+    <label><input name="link" type="checkbox">Physical arcane connection available</label>
+    <label><input name="ritualOnly" type="checkbox">Ritual effect, area beyond sight or looking into the past</label>
     <label><input name="confirmRange" type="checkbox">Confirm contact, visibility and area as required</label>
     <label>Extra drawing rounds<input name="drawing" type="number" min="0" max="100" required value="0"></label>
     <label><input name="broken" type="checkbox">Ring broken before completion</label>`;
@@ -68,6 +80,9 @@ export function targetControls(form,actor,spell,others){
     if(!custom && s.range) f.reach.value=o.range||s.range;
     if(!custom && s.duration) f.lasting.value=o.duration||s.duration;
     const reach=f.reach.value,area=f.area.value,lasting=f.lasting.value;
+    f.ritualOnly.disabled=f.ritualOnly.parentElement.hidden=!custom;
+    f.link.disabled=f.link.parentElement.hidden=!f.unseen.checked&&reach!=="Arcane Connection";
+    o.unseen=f.unseen.checked;o.link=f.link.checked;o.ritualOnly=custom&&f.ritualOnly.checked;
     const centered=reach==="Personal" && area==="Individual";
     const recipients=[];
     for(const {box,dist,a,self} of rows){

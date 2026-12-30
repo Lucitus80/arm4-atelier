@@ -1,3 +1,5 @@
+import {liveBond,bondPartner} from "./bond-state.mjs";
+import {twilightState,addTwilight} from "./twilight.mjs";
 import {resolveCheck,rollEffects,resultCard} from "./rolls.mjs";
 
 // ArM4 pp. 90, 181–182. Store unresolved storyguide decisions independently of the sheet.
@@ -6,18 +8,19 @@ export function agingTable(total){
   if(total>=19) return {decrepitude:true};
   return {kind:total===15 || total===18?"Mental":"Physical",score:total<10?0:total<16?1:2};
 }
-function ageState(actor){
+export function ageState(actor){
   const flags=actor.flags?.["arm4-atelier"]??{};
   return structuredClone({afflictions:[],pending:null,labs:[0,0],social:actor.type==="magus"?-1:0,
     divisor:actor.type==="magus"?5:10,winter:null,second:false,...flags.aging});
 }
-function ageInfo(actor){
+export function ageInfo(actor){
   const quick=Array.from(actor.items).some(i=>i.type==="flaw" && i.name.trim().toLowerCase()==="age quickly");
   const threshold=35+rollEffects(actor,null,"sta").automatic.reduce((n,e)=>n+e.value,actor.system.traits.sta.score);
   const age=String(actor.system.age??"").trim();
   return {quick,threshold,age:/^\d+$/.test(age)?Number(age):null};
 }
 export function ageSummary(actor){
+  if(actor.type==="familiar"&&liveBond(actor))return "Ages with "+liveBond(actor).names[0]+" · Shared lifespan";
   const s=ageState(actor),{threshold,quick}=ageInfo(actor);
   const due=actor.flags?.["arm4-atelier"]?.agingDue??0;
   const lines=[actor.system.decrepitude>=10?"Died of old age":"Winter checks after "+threshold+(quick?" · Age Quickly":"")];
@@ -25,8 +28,27 @@ export function ageSummary(actor){
   if(s.second) lines.push("Second winter check due");
   if(due) lines.push(due+" recovery check(s) due");
   if(s.labs.some(Boolean)) lines.push("Potion · Lab "+s.labs.filter(Boolean).join(" / "));
+  if(s.sterile) lines.push("Permanently sterile");
+  if(s.reliance) lines.push("Longevity · "+s.reliance.years+" years of reliance");
   for(const a of s.afflictions) lines.push(a.name+" ("+a.kind+", "+(a.score===6?"crippling":a.score)+")");
   return lines.join(" · ");
+}
+// ArM4 p. 182. Count actual years once, even with two potions or repeated checks.
+export function longevityYears(actor,s,age,patch,notes){
+  if(actor.type!=="magus"||!s.longevity?.some(Boolean)) return;
+  const key="flags.arm4-atelier.twilight";
+  const tw=patch[key]??twilightState(actor);
+  const clock=s.reliance??={years:20*Math.max(0,(tw.potions??0)-1),lastAge:age};
+  clock.years+=Math.max(0,age-clock.lastAge);
+  clock.lastAge=Math.max(age,clock.lastAge);
+  const due=1+Math.floor(clock.years/20)-(tw.potions??0);
+  if(due>0&&tw.points<24){
+    const gain=Math.min(24-tw.points,due);
+    tw.potions=(tw.potions??0)+gain;
+    addTwilight(tw,gain,"Longevity · age "+age);
+    patch[key]=tw;
+    notes.push("Longevity · +"+gain+" Twilight"+(tw.points>=24?" · Final Twilight":""));
+  }
 }
 export function ageChoices(s){
   const p=s.pending;
@@ -51,7 +73,7 @@ export async function ageAction(actor,o,d10){
   const due=flags.agingDue??0;
   if(points>=10 || flags.recovery?.dead && flags.recovery.body===actor.system.body) throw new Error("No further aging checks.");
   const failPotion=slot=>{
-    if(s.labs[slot]){s.labs[slot]=0;notes.push("Longevity potion expired.");}
+    if(s.labs[slot]){s.labs[slot]=0;if(s.longevity)s.longevity[slot]=null;notes.push("Longevity potion expired.");}
   };
   if(s.pending){
     const p=s.pending;
@@ -73,6 +95,11 @@ export async function ageAction(actor,o,d10){
     }
     if(changed) failPotion(p.slot);
     s.pending=null;
+  }else if(o.action==="end-0"||o.action==="end-1"){
+    const slot=Number(o.action.slice(-1));
+    if(!s.longevity?.[slot]||s.second||!o.remove) throw new Error("Confirm ending the active potion first.");
+    failPotion(slot);
+    notes.push("Protection ended · Existing afflictions and permanent effects remain.");
   }else if(o.action==="record" || o.action.startsWith("edit-")){
     const index=o.action==="record"?s.afflictions.length:Number(o.action.slice(5));
     if(!Number.isInteger(index) || index<0 || index>=5 || index>s.afflictions.length)
@@ -111,7 +138,9 @@ export async function ageAction(actor,o,d10){
       patch["flags.arm4-atelier.agingDue"]=due-1;
     }
     const slot=second?1:0;
+    if(s.longevity?.[slot]) o={...o,lab:s.labs[slot],divisor:actor.type==="magus"?5:10};
     s.social=o.social;s.divisor=o.divisor;s.labs[slot]=o.lab;
+    if(winter||advance) longevityYears(actor,s,actual,patch,notes);
     if((winter || advance) && effective<=threshold) notes.push("Age "+actual+" · No aging roll due.");
     else{
       const bonuses=[{label:"Decades",value:Math.floor(effective/10)},{label:"Decrepitude",value:points},
@@ -145,6 +174,11 @@ export async function ageAction(actor,o,d10){
 }
 
 export function agingDialog(actor,publish){
+  if(actor.type==="familiar"&&liveBond(actor)){
+    const msg="Advance winter on the bonded magus’s sheet.";
+    if(globalThis.ui?.notifications)ui.notifications.info(msg);else alert(msg);
+    return;
+  }
   const s=ageState(actor),{age,quick}=ageInfo(actor);
   const due=actor.flags?.["arm4-atelier"]?.agingDue??0;
   const dialog=document.createElement("dialog");
@@ -177,18 +211,27 @@ export function agingDialog(actor,publish){
     if(age!==s.winter) options.push(["winter","Current winter"]);
     options.push(["advance","Next winter (+1 year)"],["extra","Extra check"]);
     if(s.afflictions.length<5) options.push(["record","Record affliction"]);
+    s.longevity?.forEach((p,k)=>{if(p) options.push(["end-"+k,"End "+p.medium+" · Check "+(k+1)]);});
     s.afflictions.forEach((a,i)=>options.push(["edit-"+i,"Edit "+a.name]));
   }
   for(const [key,label] of options) f.task.add(new Option(label,key));
   f.social.value=s.social;f.divisor.value=s.divisor;f.lab.value=s.labs[s.second?1:0];
+  const removeLabel=f.remove.parentElement.textContent.trim();
+  const brewed=s.longevity?.[s.second?1:0];
+  f.lab.readOnly=!!brewed;
+  if(brewed) f.divisor.value=actor.type==="magus"?5:10;
   const show=(el,visible)=>{el.disabled=el.parentElement.hidden=!visible;};
   function update(){
     const task=f.task.value;
+    const ending=task.startsWith("end-");
     const editing=task.startsWith("edit-"),manual=editing || task==="record";
     const entry=editing?s.afflictions[Number(task.slice(5))]:null;
-    for(const input of [f.effective,f.social,f.lab,f.divisor,f.modifier]) show(input,!s.pending && !manual);
+    for(const input of [f.effective,f.social,f.lab,f.divisor,f.modifier]) show(input,!s.pending && !manual && !ending);
+    if(brewed) f.divisor.disabled=true;
     show(f.affliction,task==="new" || manual);
-    show(f.kind,manual);show(f.score,manual);show(f.remove,editing);
+    show(f.kind,manual);show(f.score,manual);show(f.remove,editing||ending);
+    f.remove.parentElement.replaceChildren(f.remove,document.createTextNode(ending?"Confirm loss of protection":removeLabel));
+    f.remove.required=ending;
     f.remove.checked=false;
     f.affliction.value=entry?.name??"";
     f.kind.value=entry?.kind??"Physical";
@@ -198,15 +241,15 @@ export function agingDialog(actor,publish){
     const hint=s.pending ? ["Annoying","Minor","Major"][s.pending.score]+" · score "+s.pending.score+
       ". A worsening test needs a total below 9. A full list forces +1 for an annoying result." :
       (age===null?"Set a numeric Age on the sheet first. ":task==="advance"?"Advances Age and numeric Year by one. ":"Age and Year stay unchanged. ")+
-      "Use 0 for no potion. Extra and recovery checks bypass the winter threshold.";
-    form.querySelector("small").textContent=manual?"For corrections and injuries outside aging. Score 6 is crippling.":hint;
+      (brewed?"Brewed by "+brewed.maker+" · "+brewed.medium:"Use 0 for no potion. Extra and recovery checks bypass the winter threshold.");
+    form.querySelector("small").textContent=ending?"End this effect if the medium is lost. Consult the storyguide about consequences.":manual?"For corrections and injuries outside aging. Score 6 is crippling.":hint;
     form.querySelector("[type=submit]").disabled=actor.system.decrepitude>=10 || (!manual && !s.pending && age===null);
   }
   f.task.onchange=update;
   update();
   form.querySelector("button").onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
-  const snapshot=()=>JSON.stringify([ageState(actor),actor.system.age,actor.system.year,actor.system.decrepitude,actor.flags?.["arm4-atelier"]?.agingDue]);
+  const snapshot=()=>JSON.stringify([ageState(actor),actor.flags?.["arm4-atelier"]?.twilight,actor.system.age,actor.system.year,actor.system.decrepitude,actor.flags?.["arm4-atelier"]?.agingDue]);
   const before=snapshot();
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -232,7 +275,13 @@ export function agingDialog(actor,publish){
         return card;
       });
       verify();
-      await actor.update(patch);
+      const partner=actor.type==="magus"&&liveBond(actor)&&bondPartner(actor);
+      if(partner&&partner.isOwner!==false&&patch["system.age"]&&/^\d+$/.test(partner.system.age)){
+        const other={"system.age":String(Number(partner.system.age)+1)};
+        if(patch["system.year"])other["system.year"]=patch["system.year"];
+        if(actor.bondLookup){await actor.update(patch);await partner.update(other);}
+        else await actor.constructor.updateDocuments([{_id:actor.id,...patch},{_id:partner.id,...other}]);
+      }else await actor.update(patch);
     }catch(error){
       console.error(error);
       if(globalThis.ui?.notifications) ui.notifications.error(error.message);

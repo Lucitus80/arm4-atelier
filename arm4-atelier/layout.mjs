@@ -1,4 +1,4 @@
-export const roles = {magus:"Magus", companion:"Companion", grog:"Grog"};
+export const roles = {magus:"Magus", companion:"Companion", grog:"Grog", familiar:"Familiar"};
 export const traits = {
   int:"Intelligence", per:"Perception", str:"Strength", sta:"Stamina",
   pre:"Presence", com:"Communication", dex:"Dexterity", qik:"Quickness"
@@ -25,9 +25,9 @@ export function sheetData({name,img,type,system:s}, selected) {
   const arts = names => names.map(key => ({key,...s.arts[key]}));
   const options = (list,index) => list.map((label,i)=>({label,i,chosen:i===index}));
   return {
-    name,img,s,magus,role:roles[type],
+    name,img,s,magus,animal:type==="familiar",bondedRole:magus||type==="familiar",role:roles[type],
     tabs: pages(type).map(key=>({key,label:titles[key],active:key===active,
-      profile:key==="profile", magic:key==="magic", gear:key==="gear",
+      profile:key==="profile", talents:key==="talents", magic:key==="magic", gear:key==="gear",
       notes:Object.entries(journals[key]).map(([id,title])=>({id,title,text:s.notes[id]}))
     })),
     traits:Object.entries(traits).map(([key,label])=>({key,label,...s.traits[key]})),

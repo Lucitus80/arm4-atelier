@@ -1,7 +1,8 @@
 import {talismanOptions} from "./device-state.mjs";
 import {certamenSummary,checkVictorySpell,victoryPatch} from "./certamen.mjs";
 import {twilightSummary,twDefect,spellBotch} from "./twilight.mjs";
-import {spellBonuses,spellSum} from "./spell-state.mjs";
+import {endSpell} from "./spell-effects.mjs";
+import {spellBonuses,spellSum,sustainedSpells} from "./spell-state.mjs";
 import {targetControls,checkTargets,aimAt} from "./targets.mjs";
 import {visStock,visSummary,visPlan,castDice} from "./vis.mjs";
 import {castingControls} from "./casting-controls.mjs";
@@ -20,6 +21,40 @@ const simpleName=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCas
 export function parseArts(text=""){
   const words=simpleName(text).split(/[^a-z]+/);
   return allArts.filter(a=>words.includes(simpleName(a)));
+}
+const elementalArts=["Aquam","Auram","Ignem","Terram"];
+export function affinityParts(actor,arts,formulaic=false){
+  const elemental=realmItem(actor,"virtue","Elementalist");
+  const parts=[],seen=new Set();
+  for(const item of Array.from(actor.items??[])){
+    if(item.type!=="ability")continue;
+    const match=simpleName(item.name).match(/^affinity(?: with)?\s*[:(]?\s*(\w+)\)?$/);
+    if(!match||seen.has(match[1]))continue;
+    const key=match[1],score=Number(item.system.score)||0;
+    seen.add(key);
+    if(key==="elements"){
+      if(arts.some(k=>elementalArts.includes(k)))parts.push({label:item.name,value:score});
+      else if(elemental&&formulaic)parts.push({label:"Elementalist",value:-score});
+    }else if(!elemental&&arts.some(k=>k&&simpleName(k)===key))parts.push({label:item.name,value:score});
+  }
+  if(elemental&&!seen.has("elements")){
+    const value=arts.some(k=>elementalArts.includes(k))?1:formulaic?-1:0;
+    if(value)parts.push({label:"Elementalist",value});
+  }
+  return parts;
+}
+function castingRestriction(actor,o){
+  const arts=[o.technique,o.form,...(o.requisites??[])];
+  if(o.kind==="Ritual"&&realmItem(actor,"virtue","Elementalist")&&!arts.some(k=>elementalArts.includes(k)))return "Elementalist · Ritual must involve an element.";
+  if(o.kind==="Ritual"&&o.nativeRitual&&realmItem(actor,"flaw","Unstructured Caster"))return "Unstructured Caster cannot learn ritual spells.";
+  return "";
+}
+function comparisonSpell(actor,o){
+  if(!o.analogue)return null;
+  const item=Array.from(actor.items??[]).find(i=>i.type==="spell"&&i.id===o.analogue);
+  if(!item||item.system.ritual==="Yes"||!(item.system.level>0)||o.kind!=="Spontaneous"||o.fast)
+    throw new Error("Choose a known formulaic spell for unhurried spontaneous magic.");
+  return item;
 }
 export function castingBase(actor,o){
   const {arts}=actor.system;
@@ -42,10 +77,15 @@ export function castingBase(actor,o){
   const voice=spellSum(actor,"silent")?"None":ritual?"Firm":o.voice??"Firm";
   if(gesture!=="None") add("Encumbrance",burden(actor).enc);
   if(gestureMods[gesture] && !realmItem(actor,"virtue","Subtle Magic")) add(gesture+" gestures",gestureMods[gesture]);
-  const voiceMod=realmItem(actor,"virtue","Quiet Magic")?(voice==="None"?-5:0):voiceMods[voice];
+  const voiceMod=realmItem(actor,"virtue","Silent Magic")?0:realmItem(actor,"virtue","Quiet Magic")?(voice==="None"?-5:0):voiceMods[voice];
   if(voice!=="None") parts.push(...spellBonuses(actor,"spoken"));
   if(voiceMod) add(voice+" voice",voiceMod);
   if(o.usableBoost) add("Raw vis",5*o.usableBoost);
+  parts.push(...affinityParts(actor,[o.technique,o.form,...(o.requisites??[])],o.kind==="Formulaic"));
+  const poor=realmItem(actor,"flaw","Poor Formulaic Magic");
+  if(poor&&o.kind==="Formulaic")add(poor.name,-Math.abs(Number(poor.system.value)||0));
+  const model=comparisonSpell(actor,o);
+  if(model)add("Similar spell · "+model.name,Math.ceil(model.system.level/5));
   if(o.fast) add("Fast casting",-5);
   if(o.copies>1) add("Multiple casting",-o.copies);
   if(ritual || o.care){
@@ -60,9 +100,11 @@ export function castingBase(actor,o){
   if(o.focus) add("Spell focus",o.focus);
   parts.push(...auraEffect(actor).parts);
   if(o.modifier) add("Modifier",o.modifier);
+  const personal=!!(o.reach&&o.reach!=="Personal"&&realmItem(actor,"flaw","Personal Magic"));
   const major=[o.technique,o.form,...(o.requisites??[])].some(a=>twDefect(actor,a)===2);
   const base=parts.reduce((sum,b)=>sum+b.value,0);
-  return {parts,major,base:major?Math.floor(base/2):base};
+  const divide=(major?2:1)*(personal?2:1);
+  return {parts,major,personal,divide,base:Math.floor(base/divide)};
 }
 
 export function castingPreview(actor,technique="Creo",form="Ignem"){
@@ -100,18 +142,27 @@ export function targetingEase(o){
 }
 export async function castSpell(actor,o,d10){
   const state=condition(actor);
+  if(spellSum(actor,"noCasting"))throw new Error("Blessing of Childlike Bliss · Cannot cast.");
   if(state.blocked) throw new Error(state.blocked+" · Cannot cast.");
   const {kind,level}=o;
   const spontaneous=kind==="Spontaneous",ritual=kind==="Ritual";
   if(!spontaneous && !ritual && kind!=="Formulaic") throw new Error("Unknown casting method.");
   if(!(spontaneous && level==null) && (!Number.isSafeInteger(level)||level<1)) throw new Error("Enter a positive spell level.");
-  const invalid=checkTargets(o)||checkVictorySpell(actor,o);
+  const invalid=castingRestriction(actor,o)||checkTargets(o)||checkVictorySpell(actor,o);
   if(invalid) throw new Error(invalid);
+  const model=comparisonSpell(actor,o);
+  if(model&&!o.difference)throw new Error("Identify the single difference.");
+  const sustained=sustainedSpells(actor).find(e=>e.id===o.sustaining);
+  if(o.sustaining&&!sustained)throw new Error("Maintained spell no longer available.");
   const plan=visPlan(actor,o);
   if(plan.waste && !o.acceptWaste) throw new Error("Confirm the excess vis before casting.");
   const copies=o.copies??1;
   const notes=[],checks=[],patch={},attacks=[];
-  let loss=0,result=null,achieved=0;
+  let loss=0,result=null,achieved=0,bodyCost=0,pain=0;
+  let urge=actor.flags?.["arm4-atelier"]?.addiction;
+  const addicted=realmItem(actor,"flaw","Magic Addiction");
+  const linked=spontaneous&&o.spend&&realmItem(actor,"virtue","Life-Linked Spontaneous Magic");
+  const chaotic=spontaneous&&realmItem(actor,"flaw","Chaotic Magic");
   if(o.victory){
     Object.assign(patch,victoryPatch(actor));
     notes.push("Certámen · Victory spell spent. Ignore Parma, retain Form resistance.");
@@ -119,14 +170,26 @@ export async function castSpell(actor,o,d10){
   if(plan.total) patch["flags.arm4-atelier.vis"]=plan.next;
   if(plan.summary) notes.push(plan.summary);
   function finish(){
-    if(loss){
-      const s=recoveryState(actor);
+    if(loss||bodyCost||pain){
+      const s=patch["flags.arm4-atelier.recovery"]??recoveryState(actor);
+      if(bodyCost){
+        if(s.body+bodyCost>5)s.dead=true;
+        Object.assign(s,{body:Math.min(5,s.body+bodyCost),days:0,total:null,stable:false,aid:0,decline:0,crisis:false});
+        patch["system.body"]=s.body;
+        notes.push("Life-linked · Body −"+bodyCost+(s.dead?" · Fatal result":s.body===5?" · Incapacitated":""));
+      }
+      if(pain){
+        const levels=Math.min(5,(s.pain??0)+pain);
+        s.pain=levels;s.painRest=0;
+        notes.push("Painful Magic · "+levels+" pain level(s) · Recover with rest");
+      }
       const overflow=Math.max(0,s.fatigue+loss-5);
       s.fatigue=Math.min(5,s.fatigue+loss);
-      s.rest=overflow?-60*overflow:0;
+      if(loss)s.rest=overflow?-60*overflow:0;
       patch["system.fatigue"]=s.fatigue;
       patch["flags.arm4-atelier.recovery"]=s;
-      notes.push("Fatigue −"+loss+" · "+fatigueLevels[s.fatigue]+(overflow?" · Extra hours unconscious "+overflow:""));
+      if(s.fatigue===5&&addicted)patch["flags.arm4-atelier.addiction"]=null;
+      if(loss)notes.push("Fatigue −"+loss+" · "+fatigueLevels[s.fatigue]+(overflow?" · Extra hours unconscious "+overflow:""));
     }else notes.push("No Fatigue lost");
     return {result:result??checks.at(-1)?.result,achieved,loss,notes,patch,checks,attacks,attack:attacks[0]??null};
   }
@@ -134,7 +197,7 @@ export async function castSpell(actor,o,d10){
     const bonuses=[{label:traits[key],value:actor.system.traits[key].score},...rollEffects(actor,null,key).automatic,
       ...abilityParts(actor,skill),...conditionEffects(actor),...extra];
     if(key==="per" && wornArmor(actor).perception) bonuses.push({label:"Helmet",value:wornArmor(actor).perception});
-    if(skill==="Concentration" && o.mastered) bonuses.push({label:"Mastery",value:1});
+    if(skill==="Concentration" && (o.mastered||title==="Maintain another spell"&&sustained?.mastered)) bonuses.push({label:"Mastery",value:1});
     const r=await resolveCheck({mode,ease,bonuses,botchDice:(o.pool??1)+spellSum(actor,"extraDice")},d10);
     if(title.endsWith("Targeting")&&r.dice[0]===0&&
       (realmItem(actor,"flaw","Clumsy Magic")||actor.flags?.["arm4-atelier"]?.twilight?.marks?.includes("Clumsy Magic"))){
@@ -147,7 +210,10 @@ export async function castSpell(actor,o,d10){
   if(o.maintain){
     const c=await check("Maintain another spell","int","Concentration",15,o.same?[{label:"Same spell or target",value:3}]:[]);
     if(!c.success){
-      if(c.botches) loss++;
+      if(c.botches){
+        loss++;
+        if(sustained)Object.assign(patch,endSpell(actor,"End",sustained.id).patch);
+      }
       notes.push(c.botches?"Both spells lost.":"Second spell lost. First spell maintained.");
       return finish();
     }
@@ -169,6 +235,13 @@ export async function castSpell(actor,o,d10){
       if(!o.continueLate) return finish();
     }
   }
+  if(model){
+    const comparison=o.disturbed?await check("Contemplation","int","Concentration",6):null;
+    notes.push(model.name+" · "+o.difference+(comparison&&!comparison.success?" · No similarity bonus":" · Similar spell +"+Math.ceil(model.system.level/5)));
+    if(comparison?.botches)loss++;
+    if(comparison&&!comparison.success)o={...o,analogue:""};
+    if(actor.system.fatigue+loss>=5){notes.push("Unconscious before casting.");return finish();}
+  }
   let interrupted=false;
   for(let round=1;round<=o.drawing&&!interrupted;round++){
     const c=await check("Trace ring · Round "+round,"int","Concentration",6);
@@ -188,13 +261,13 @@ export async function castSpell(actor,o,d10){
     const paid=Math.min(remaining,plan.per);
     remaining-=paid;
     const failed=interrupted || paid<plan.cost || o.missingFocus;
-    const {parts,major}=castingBase(actor,{...o,usableBoost:Math.max(0,paid-plan.cost)});
+    const {parts,major,personal,divide}=castingBase(actor,{...o,usableBoost:Math.max(0,paid-plan.cost)});
     const target=spontaneous?(level??1)*divisor:o.text?level:level-10;
-    result=await confidenceCheck({mode:dice.mode,ease:major?target*2:target,bonuses:parts,botchDice:dice.pool},d10,
+    result=await confidenceCheck({mode:dice.mode,ease:target*divide,bonuses:parts,botchDice:dice.pool},d10,
       dice.mode==="Stress" && !failed && !o.text?o.stake??0:0,actor.system);
-    if(major){
-      const adjusted=Math.floor(result.total/2);
-      result.bonuses.push({label:"Major Magical Deficiency",value:adjusted-result.total});
+    if(divide>1){
+      const adjusted=Math.floor(result.total/divide);
+      result.bonuses.push({label:[major&&"Major Magical Deficiency",personal&&"Personal Magic"].filter(Boolean).join(" · "),value:adjusted-result.total});
       result.total=adjusted;result.ease=target;
     }
     if(result.confidence){
@@ -221,6 +294,21 @@ export async function castSpell(actor,o,d10){
     checks.push({title:label+kind,result});
     const raw=spontaneous?Math.max(0,Math.floor(result.total/divisor)):level;
     achieved=failed||result.botches||(!spontaneous&&!result.success)?0:o.care?Math.min(raw,level):raw;
+    if(linked&&!failed&&raw<level){
+      bodyCost=Math.ceil((level-raw)/5);
+      if(!result.botches&&actor.system.body+bodyCost<5&&actor.system.fatigue+loss<5){
+        achieved=level;result.success=true;
+      }else{achieved=0;result.success=false;}
+    }
+    if(achieved&&realmItem(actor,"flaw","Painful Magic"))pain++;
+    if(addicted){
+      const required=result.botches?(level??Math.max(1,raw)):spontaneous?achieved:level;
+      const addiction=dice.mode==="Stress"?await check(label+"Magic Addiction","int","Concentration",Math.ceil(required/2)):null;
+      if(addiction?.botches)loss++;
+      urge=urge?.compelled||addiction&&!addiction.success?{level:Math.max(1,required),compelled:!!(urge?.compelled||addiction?.botches)}:null;
+      patch["flags.arm4-atelier.addiction"]=urge;
+      if(urge)notes.push("Magic Addiction · Cast again "+(urge.compelled?"until unconscious":"now")+" · Formulaic "+urge.level+"+ or fatiguing spontaneous magic.");
+    }
     if(result.botches){
       await spellBotch(actor,{checks,notes,patch},d10,result.botches,label+(o.spellName||kind)+" · "+o.technique+" "+o.form);
       notes.push("Open Wizard’s Twilight to resolve the botch.");
@@ -230,7 +318,11 @@ export async function castSpell(actor,o,d10){
     else if(spontaneous) notes.push("Casting total "+result.total+" ÷ "+divisor+" · Level "+achieved+" · "+
       (!achieved?"No effect":result.success?"Effect level reached":"A lesser effect may be possible"));
     else notes.push(label+"Spell level "+level+" · "+(result.success?"Cast successfully":"Casting failed"));
-    if(o.fast && !late) notes.push("Fast defense · "+fastDefense(achieved,o.incoming)+" · Requires an appropriate effect.");
+    if(chaotic&&!failed&&!result.botches&&Math.abs(raw-level)>5){
+      notes.push("Chaotic Magic · Uncontrolled effect · Storyguide determines the outcome.");
+      continue;
+    }
+    if(o.fast && !late && achieved>0) notes.push("Fast defense · "+fastDefense(achieved,o.incoming)+" · Requires an appropriate effect.");
     if(!achieved) continue;
     const selected=o.recipients??[];
     const recipients=selected.length && copies>1 && ["Small","Individual"].includes(o.area)?[selected[i%selected.length]]:selected;
@@ -240,12 +332,19 @@ export async function castSpell(actor,o,d10){
       const aim=await check(label+"Targeting","per","Finesse",targetingEase(aimAt(o,recipients[0])),bonuses,o.aimMode);
       if(!aim.success){notes.push(label+"Miss · Spell takes effect off target.");continue;}
     }
-    const attack={...penetration(actor,o,result.total),victory:!!o.victory,personal:!!o.personal,copy:copies>1?i+1:null,
+    const attack={...penetration(actor,o,result.total),mastered:!!o.mastered,victory:!!o.victory,personal:!!o.personal,copy:copies>1?i+1:null,
       level:achieved,casterKey:actor.uuid??actor.id,recipients,reach:o.reach,area:o.area,lasting:o.lasting,spellName:o.spellName};
     if(copies>1 && recipients.length) notes.push(label+recipients.map(t=>t.name).join(", "));
     if(o.spellName==="The Gift of Vigor") Object.assign(attack,{sourceFatigue:actor.system.fatigue,castingLoss:loss});
     if(o.spellName==="Coerce the Spirits of the Night") attack.leadership=[...abilityParts(actor,"Leadership"),
       ...rollEffects(actor,null,"com").automatic].reduce((v,b)=>v+b.value,actor.system.traits.com?.score??0);
+    if(o.lasting==="Concentration"){
+      attack.castId=globalThis.foundry?.utils?.randomID?.()??crypto.randomUUID();
+      const pending=patch["flags.arm4-atelier.sustained"]??=sustainedSpells(actor).slice();
+      pending.push({id:attack.castId,name:(o.spellName||kind)+" · "+o.technique+" "+o.form+(attack.copy?" #"+attack.copy:""),
+        duration:"Concentration",mastered:attack.mastered,recipients:recipients.map(t=>t.name)});
+      notes.push("Maintaining · Check distractions in Spell Effects.");
+    }
     attacks.push(attack);
     if(attack.personal) notes.push(label+"Personal range · Bypasses Magic Resistance.");
     else notes.push(label+"Penetration "+attack.total+" · Casting "+attack.roll+(attack.weak?" (Weak Magic, halved)":"")+" · Ability and modifiers "+attack.bonus+" · Resist with "+o.form);
@@ -338,7 +437,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
   const readTargets=targetControls(form,actor,spell,others);
   function update(){
     const {o,plan,dice,error}=readControls();
-    f.pool.disabled=f.pool.parentElement.hidden=o.mode!=="Stress"&&!o.fast&&!o.maintain&&!o.distraction&&!o.aim&&o.copies===1;
+    f.pool.disabled=f.pool.parentElement.hidden=o.mode!=="Stress"&&!o.disturbed&&!o.fast&&!o.maintain&&!o.distraction&&!o.aim&&o.copies===1;
     f.stake.disabled=f.stake.parentElement.hidden=o.mode!=="Stress"||o.text||o.copies>1||actor.system.current<=0||actor.system.current>actor.system.confidence;
     if(f.stake.disabled) f.stake.value="0";
     o.attunement=f.attunement.value===""?null:Number(f.attunement.value);
@@ -348,17 +447,18 @@ export function castingDialog(actor,spell,publish,selection=[],others){
     Object.assign(o,{stake:f.stake.valueAsNumber,focus:!f.focus.disabled&&f.focus.checked?Number(s.focusBonus):0,
       modifier:f.modifier.valueAsNumber,voice:f.voice.value,gesture:f.gesture.value,
       penModifier:o.personal?0:f.penModifier.valueAsNumber,natural:s.resistance,requisites:boxes.filter(b=>b.checked).map(b=>b.value)});
-    const blocked=condition(actor).blocked;
+    o.nativeRitual=s.ritual==="Yes";
+    const blocked=condition(actor).blocked||castingRestriction(actor,o)||(spellSum(actor,"noCasting")?"Blessing of Childlike Bliss":"");
     const valid=o.technique && o.form && form.checkValidity() && dice;
     const submit=form.querySelector("[type=submit]");
     submit.disabled=!!blocked || !valid || !!error || !!targetError;
     const box=form.querySelector(".arm4-effects");
     box.textContent="";
     if(valid){
-      const {parts,base,major}=castingBase(actor,o);
+      const {parts,base,major,personal,divide}=castingBase(actor,o);
       const line=document.createElement("strong");
       line.textContent=(o.mastered?"Mastered · ":"")+"Casting total · "+o.mode+" die "+(base+o.stake>=0?"+ ":"− ")+Math.abs(base+o.stake);
-      if(major) line.textContent="Major Magical Deficiency · Halve the total including the die";
+      if(divide>1)line.textContent=[major&&"Major Magical Deficiency",personal&&"Personal Magic"].filter(Boolean).join(" · ")+" · Divide total including die by "+divide;
       box.append(line,document.createElement("br"),parts.map(b=>b.label+" "+b.value).join(" · ")+(o.stake?" · Confidence +"+o.stake:""));
       const pen=penetration(actor,o,0);
       box.append(document.createElement("br"),o.personal?"Bypasses Magic Resistance":"Penetration · "+(pen.weak?"Half casting roll":"Casting roll")+" + ("+pen.bonus+")");
@@ -366,6 +466,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
       if(o.copies>1) box.append(document.createElement("br"),"Finesse + Intelligence − "+o.copies+" · Need 10+");
       if(o.aim) box.append(document.createElement("br"),"Targeting EF "+targetingEase(o));
     }
+    if(o.disturbed)box.append(document.createElement("br"),"Similarity bonus conditional on Intelligence + Concentration 6+.");
     if(plan?.summary) box.append(document.createElement("br"),plan.summary);
     form.querySelector(".status").textContent=blocked?"Cannot cast · "+blocked:targetError||error||(!valid?"Check the Arts, level and modifiers.":
       spontaneous?"Divide by "+(o.spend?2:5)+(o.care?" · Level cap "+o.level:" · Round down."):
@@ -377,7 +478,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
   update();
   form.querySelector("button").onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
-  const snapshot=()=>JSON.stringify([recoveryState(actor),actor.system.confidence,actor.system.current,visStock(actor),actor.system.arts,actor.flags?.["arm4-atelier"]?.twilight,actor.flags?.["arm4-atelier"]?.certamen]);
+  const snapshot=()=>JSON.stringify([actor.flags?.["arm4-atelier"]?.addiction,sustainedSpells(actor),actor.flags?.["arm4-atelier"]?.spellState,recoveryState(actor),actor.system.confidence,actor.system.current,visStock(actor),actor.system.arts,actor.flags?.["arm4-atelier"]?.twilight,actor.flags?.["arm4-atelier"]?.certamen]);
   const before=snapshot();
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -399,7 +500,7 @@ export function castingDialog(actor,spell,publish,selection=[],others){
           card.append(part);
         }
         card.className="arm4-result";
-        const hits=outcome.attacks.map(a=>({...a,castId:globalThis.foundry?.utils?.randomID?.()??crypto.randomUUID(),caster:actor.name,
+        const hits=outcome.attacks.map(a=>({...a,castId:a.castId??globalThis.foundry?.utils?.randomID?.()??crypto.randomUUID(),caster:actor.name,
           text:s.effect||s.description||"",page:s.page||"",name:title+(a.copy?" #"+a.copy:"")}));
         if(hits.length) card.casting=hits.length===1?hits[0]:hits;
         for(const text of outcome.notes){

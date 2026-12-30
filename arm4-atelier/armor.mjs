@@ -1,3 +1,4 @@
+import {cordBonus} from "./bond-state.mjs";
 import {spellBonuses} from "./spell-state.mjs";
 import {enchantedBonus} from "./aura.mjs";
 // ArM4 pp. 161, 168, 171 and 177. A coverage entry represents a complete outfit.
@@ -6,7 +7,7 @@ export function armorStats(s,actor={}){
   const requested=Number(s.reinforcement)||0;
   const extra=Math.min(base,Math.max(0,requested));
   const cuirass=s.coverage==="Hauberk" && s.cuirass==="Yes";
-  const protection=Math.max(0,base+extra-(cuirass?2:0))+enchantedBonus(actor,s,"protectionBonus");
+  const protection=Math.max(0,Math.max(0,base+extra-(cuirass?2:0))+enchantedBonus(actor,s,"protectionBonus")-(Number(s.protectionLoss)||0));
   const load=Math.min(0,-Math.abs(Number(s.load)||0)-extra+(cuirass?1:0))||0;
   const defaultPenalty=({Half:-1,Full:-3})[s.coverage]??0;
   const perception=s.helmet==="No"?0:Number(s.perception==null || s.perception===""?defaultPenalty:s.perception);
@@ -45,6 +46,7 @@ export function defenseScores(actor,staminaEffects=[]){
     if(key.startsWith("withstand magic")) situational.push({label:"Spell damage",value:6});
     if(key==="magic susceptibility") situational.push({label:"Direct magical damage",value:-3});
   }
+  automatic.push(...cordBonus(actor,"bronze"));
   const base=stamina+size+automatic.reduce((n,e)=>n+e.value,0);
   const soak=base+armor.protection;
   const detail=[armor.name,"Stamina "+stamina,"Size "+size,"Protection "+armor.protection,

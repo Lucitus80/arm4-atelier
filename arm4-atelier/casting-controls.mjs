@@ -1,3 +1,4 @@
+import {sustainedSpells} from "./spell-state.mjs";
 import {visStock,visPlan,castDice} from "./vis.mjs";
 import {realmItem} from "./aura.mjs";
 
@@ -15,6 +16,9 @@ export function castingControls(form,actor,s,kind){
       <label><input name="acceptWaste" type="checkbox"><span>Spend excess without benefit</span></label>
     </details>
     <details><summary>Spellcasting options</summary>
+      <label title="Spend one full minute comparing a known formulaic spell. Only one category may differ.">Similar formulaic spell · 1 min<select name="analogue"><option value="">None</option></select></label>
+      <label>Only difference<select name="difference"><option value="">Choose one</option><option>Range, duration or target</option><option>Effect detail</option><option>Requisites</option><option>Restrictions</option><option>Strength</option><option>Target type</option></select></label>
+      <label><input name="disturbed" type="checkbox">Contemplation disturbed · EF 6</label>
       <label><input name="care" type="checkbox">Extra Care</label>
       <label><input name="textCast" type="checkbox">Cast from readable text</label>
       <label>Copies<input name="copies" type="number" required min="1" max="100" value="1"></label>
@@ -24,6 +28,7 @@ export function castingControls(form,actor,s,kind){
       <label>Recognition<select name="recognize"><option value="">Obvious / known</option><option>Hermetic</option><option>Other</option></select></label>
       <label><input name="continueLate" type="checkbox">Continue if too late</label>
       <label><input name="maintain" type="checkbox">Maintaining another spell</label>
+      <label>Spell being maintained<select name="sustaining"><option value="">Other / external spell</option></select></label>
       <label><input name="same" type="checkbox">Same spell or target</label>
       <label>Distraction<select name="distraction">
         <option value="0">None</option><option value="6">Walking · 6</option><option value="9">Jostled / flash · 9</option>
@@ -48,12 +53,18 @@ export function castingControls(form,actor,s,kind){
   f.aim.checked=panel.querySelector(".aim-options").open=s.aimed==="Yes";
   f.aimBonus.value=Number(s.aimBonus)||0;
   const show=(field,on)=>{field.disabled=field.parentElement.hidden=!on;};
+  for(const item of Array.from(actor.items??[])){
+    if(item.type==="spell"&&item.system.ritual!=="Yes"&&item.system.level>0)
+      f.analogue.add(new Option(item.name+" · +"+Math.ceil(item.system.level/5),item.id));
+  }
+  for(const e of sustainedSpells(actor)) f.sustaining.add(new Option(e.name,e.id));
+  f.maintain.checked=sustainedSpells(actor).length>0;
   let last="";
   return function read(){
     const t=f.technique.value,a=f.artForm.value,level=f.level.valueAsNumber;
     const magnitude=Math.ceil(level/5);
     const unpredictable=!!realmItem(actor,"flaw","Unpredictable Magic");
-    const mastered=!spontaneous&&!f.textCast.checked&&!unpredictable&&(s.mastered==="Yes" || (magnitude>0 && Number(s.xp)>=magnitude));
+    const mastered=!realmItem(actor,"flaw","Chaotic Magic")&&!spontaneous&&!f.textCast.checked&&!unpredictable&&(s.mastered==="Yes" || (magnitude>0 && Number(s.xp)>=magnitude));
     panel.querySelector("small").textContent=[t,a].filter(Boolean).map(k=>k+" "+stock[k]+" pawns · Score "+actor.system.arts[k].score).join(" / ");
     show(f.extendRange,!!s.extendedRange);
     show(f.extendDuration,!!s.extendedDuration);
@@ -63,6 +74,14 @@ export function castingControls(form,actor,s,kind){
     f.level.required=!spontaneous||(!f.care.disabled&&f.care.checked);
     show(f.copies,mastered);
     show(f.same,f.maintain.checked);
+    show(f.sustaining,f.maintain.checked&&f.sustaining.options.length>1);
+    if(f.sustaining.options.length>1&&!f.sustaining.dataset.ready){
+      f.sustaining.selectedIndex=1;f.sustaining.dataset.ready="1";
+    }
+    show(f.analogue,spontaneous&&!f.fast.checked);
+    const analogue=f.analogue.disabled?"":f.analogue.value;
+    show(f.difference,!!analogue);show(f.disturbed,!!analogue);
+    f.difference.required=!!analogue;
     for(const field of [f.speed,f.incoming,f.continueLate]) show(field,f.fast.checked);
     show(f.recognize,f.fast.checked && f.incoming.value!=="");
     show(f.mandatory,!spontaneous);
@@ -73,7 +92,8 @@ export function castingControls(form,actor,s,kind){
     for(const field of [f.aimBonus,f.aimMode,f.motion,f.distance,f.targetSize,f.cover]) show(field,f.aim.checked);
     if(!f.distance.dataset.manual) f.distance.value=({Far:"3",Sight:"6"})[f.extendRange.checked?s.extendedRange:s.range]??"0";
     f.distance.oninput=()=>{f.distance.dataset.manual="1";};
-    const o={kind,voice:f.voice.value,technique:t,form:a,level:f.level.value===""?null:level,boost:f.boost.valueAsNumber,
+    const o={kind,analogue,difference:f.difference.value,disturbed:!!analogue&&f.disturbed.checked,
+      sustaining:f.sustaining.disabled?"":f.sustaining.value,voice:f.voice.value,technique:t,form:a,level:f.level.value===""?null:level,boost:f.boost.valueAsNumber,
       range:f.extendRange.checked?s.extendedRange:null,duration:f.extendDuration.checked?s.extendedDuration:null,
       copies,mastered,care:!f.care.disabled&&f.care.checked,text:f.textCast.checked,fast:f.fast.checked,
       speed:f.speed.valueAsNumber,incoming:f.incoming.value===""?null:f.incoming.valueAsNumber,

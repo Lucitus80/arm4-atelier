@@ -1,6 +1,10 @@
 // ArM4 pp. 107–160. Each profile is keyed by the English heading, never by document order.
 // The first choice is the default. Numeric arguments belong to the scenario, not the die.
+import {advancedChoices,advancedInputs,extendedEffect} from "./extended-effects.mjs";
+import {situationalProfiles,situationalInputs,situationalEffect} from "./spell-limits.mjs";
 export const spellProfiles={
+...advancedChoices,...situationalProfiles,
+"Restoration of the Corrupted Plant":["Herbam"],
 "Twist of the Tongue":["Speech lost"],"Viper’s Gaze":["Eye contact"],
 "The Falcon’s Hood":["Blind"],"Incantation of the Milky Eyes":["Blind"],
 "Eyes of the Cat":["Near darkness","Total darkness"],
@@ -29,7 +33,7 @@ export const spellProfiles={
 "Growth of the Creeping Things":["Semi-poisonous creature","Ordinary creature"],
 "Alleviate the Serpent’s Bite":["Neutralize one dose"],
 "Gentle Touch of the Purified Body":["Typical disease","Severe disease"],
-"Shell of Opaque Mysteries":["Investigation"],
+
 "Well Without Light":["Create light"],
 "Repel the Wooden Shafts":["Melee attack","Wooden missile"],
 "Curse of Circe":["Transform"],
@@ -59,6 +63,7 @@ export const spellProfiles={
 "Full Health of Beast and Bird":["Animal"],"Free the Accursed Body":["Corpus"],"Return of Mental Lucidity":["Mentem"],"Restoration of the Lost Image":["Perdo Imaginem"],"Restore the Image Transformed":["Muto Imaginem"],"Dispel the Phantom Image":["Creo Imaginem"],"Restore the Moved Image":["Rego Imaginem"]
 };
 export const profileInputs={
+...advancedInputs,...situationalInputs,
 "Ward Against Faeries of the Air":["Faerie Might",null],"Ward Against Faeries of the Wood":["Faerie Might",null],
 "Ward Against Faeries of the Mountain":["Faerie Might",null],
 "The Leap of Homecoming":["Distance in miles",null],
@@ -83,7 +88,7 @@ export const profileInputs={
 };
 export const suppression="Suppressing the Wizard’s Handiwork";
 export const traitChecks=["Mastering the Unruly Beast","Visions of the Infernal Terrors","Rising Ire"];
-export const undoSpells=[suppression,"Full Health of Beast and Bird","Free the Accursed Body","Return of Mental Lucidity","Restoration of the Lost Image","Restore the Image Transformed","Dispel the Phantom Image","Restore the Moved Image"];
+export const undoSpells=[suppression,"Restoration of the Corrupted Plant","Full Health of Beast and Bird","Free the Accursed Body","Return of Mental Lucidity","Restoration of the Lost Image","Restore the Image Transformed","Dispel the Phantom Image","Restore the Moved Image"];
 export function undoTargets(actor,c){
   const n=c.spellName,limit=spellProfiles[n]?.[0].split(" ");
   if(n===suppression) return spellState(actor).active.filter(e=>c.casterKey&&e.casterKey===c.casterKey&&e.level<c.level&&
@@ -92,7 +97,7 @@ export function undoTargets(actor,c){
 }
 import {spellState} from "./spell-state.mjs";
 export async function playProfile({actor,c,o,entry,old,stat,roll,notes,state,damage,extraPatch,undo}){
-  const n=c.spellName,choice=old?.choice??(o.variant||0),value=o.parameter;
+  const n=c.spellName,choice=old?.choice??(o.variant||0),value=old?.parameter??o.parameter;
   const input=profileInputs[n];
   if(!spellProfiles[n][choice]) throw new Error("Select a valid circumstance.");
   if(input&&(!Number.isSafeInteger(value)||value<(input[2]??0)||value>(input[3]??9999))) throw new Error("Check "+input[0]+".");
@@ -130,13 +135,22 @@ export async function playProfile({actor,c,o,entry,old,stat,roll,notes,state,dam
   const hit=async (amount,options)=>{wounds+=await damage(amount,options);};
   const action=(title,keys,ease)=>check(title,keys,ease,"action");
   const level=(ease,add=0,mode="Stress")=>check("Spell level check","level",ease,"spell",add,mode);
+  if(Object.hasOwn(advancedChoices,n)){
+    if(input)entry.parameter=value;
+    fatigue=await extendedEffect({actor,c,o,entry,old,choice,value,notes,mark,state,hit,action,roll,extraPatch});
+    return {keep,wounds,fatigue,dead};
+  }
+  if(Object.hasOwn(situationalProfiles,n)){
+    situationalEffect(c,choice,value,mark,notes);
+    return {keep,wounds,fatigue,dead};
+  }
   let r;
   switch(n){
     case "Twist of the Tongue":mark("Cannot speak","",{silent:1});break;
     case "Viper’s Gaze":mark("Rigid","",{block:"Held by eye contact"});break;
     case "The Falcon’s Hood":case "Incantation of the Milky Eyes":mark("Blind","",{blind:true});break;
     case "Eyes of the Cat":mark(choice?"Cannot see in total darkness":"Can see in near darkness");break;
-    case "Invisibility of the Standing Wizard":mark("Invisible until movement","",{stationary:true});break;
+    case "Invisibility of the Standing Wizard":mark("Invisible until movement","",{stationary:true,ends:["Move"]});break;
     case "Veil of Invisibility":mark("Invisible · visible in mirrors");break;
     case "Circle of Beast Warding":mark(choice?"No protection against supernatural beasts":"Normal beasts cannot cross");break;
     case "The Leap of Homecoming":notes.push(!choice&&value<=150?"Homecoming within range.":"Connection missing or destination too far.");break;
@@ -199,7 +213,7 @@ export async function playProfile({actor,c,o,entry,old,stat,roll,notes,state,dam
       if(choice) notes.push("Disease too severe.");
       else {extraPatch["flags.arm4-atelier.sick"]=0;notes.push("Disease progression stopped. Existing losses remain.");}
       break;
-    case "Shell of Opaque Mysteries":notes.push(value>c.level?"Investigation allowed.":"Investigation fails.");break;
+
     case "Well Without Light":mark(value>25?"Light permitted":"Light suppressed");break;
     case "Repel the Wooden Shafts":notes.push(choice?"Automatic miss · check botch.":"Automatic miss · add two melee botch dice.");break;
     case "Weaver’s Trap of Webs": case "Trap of the Entwining Vines": case "Hands of the Grasping Earth": case "Tangle of Wood and Thorns": case "Coils of the Entangling Plants":{
@@ -387,7 +401,7 @@ export async function playProfile({actor,c,o,entry,old,stat,roll,notes,state,dam
       if(!undoSpells.includes(n)) throw new Error("Unknown profile.");
       const e=undoTargets(actor,c).find(x=>x.id===o.undoId);
       if(!e) throw new Error("Choose an eligible active spell.");
-      const ok=["Full Health of Beast and Bird","Free the Accursed Body"].includes(n)?c.level>=e.level:(await level(e.level)).success;
+      const ok=["Restoration of the Corrupted Plant","Full Health of Beast and Bird","Free the Accursed Body"].includes(n)?c.level>=e.level:(await level(e.level)).success;
       if(ok){undo(e);notes.push("Removed "+e.name);}else notes.push("Original effect remains.");
     }
   }

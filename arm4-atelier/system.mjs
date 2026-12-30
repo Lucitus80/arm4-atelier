@@ -1,3 +1,10 @@
+import {bondSummary} from "./bond-state.mjs";
+import {familiarDialog} from "./familiars.mjs";
+import {advancementDialog} from "./advancement-dialog.mjs";
+import {openStudies} from "./study-dialog.mjs";
+import {apprenticeDialog} from "./apprentices.mjs";
+import {archiveDialog} from "./archive-dialog.mjs";
+import {longevityDialog} from "./longevity.mjs";
 import {openLaboratory} from "./lab-dialog.mjs";
 import {deviceDialog} from "./device-dialog.mjs";
 import {certamenDialog} from "./certamen.mjs";
@@ -44,6 +51,7 @@ function characterModel(type) {
         traits:group(Object.keys(traits),()=>new SchemaField({score:integer(), specialty:plain()})),
         notes:group(noteKeys(type),plain)
       };
+      if(type==="familiar") Object.assign(fields,{species:plain(),might:integer({min:0}),mightLeft:integer({min:0}),resistance:integer({min:0}),powers:plain()});
       if (type==="magus") {
         fields.house = plain();
         fields.arts = group([...techniques,...forms],()=>new SchemaField({score:integer({min:0}),xp:integer({min:0})}));
@@ -63,6 +71,12 @@ class AtelierSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) {
       realms(){
         if(this.isEditable) realmDialog(this.actor,build=>postCheck(this.actor,build));
       },
+      familiar(){if(this.isEditable) familiarDialog(this.actor,build=>postCheck(this.actor,build));},
+      advancement(){if(this.isEditable)advancementDialog(this.actor,build=>postCheck(this.actor,build));},
+      books(){if(this.isEditable)return openStudies(this.actor,build=>postCheck(this.actor,build));},
+      apprentices(){if(this.isEditable && this.actor.type==="magus") apprenticeDialog(this.actor,build=>postCheck(this.actor,build));},
+      archive(){if(this.isEditable && this.actor.type==="magus") archiveDialog(this.actor,build=>postCheck(this.actor,build));},
+      longevity(){if(this.isEditable && this.actor.type==="magus") longevityDialog(this.actor,build=>postCheck(this.actor,build));},
       laboratory(){if(this.isEditable && this.actor.type==="magus") return openLaboratory(this.actor,build=>postCheck(this.actor,build));},
       devices(){if(this.isEditable) deviceDialog(this.actor,build=>postCheck(this.actor,build));},
       certamen(){if(this.isEditable && this.actor.type==="magus") certamenDialog(this.actor,build=>postCheck(this.actor,build));},
@@ -156,6 +170,7 @@ class AtelierSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2) {
     data.condition=condition(this.actor);
     data.progress=recoverySummary(recoveryState(this.actor));
     data.perils=perilSummary(this.actor);
+    data.bondSummary=bondSummary(this.actor);
     data.ageSummary=ageSummary(this.actor);
     for (const tab of data.tabs) tab.entries=itemGroups(this.actor.items,tab.key,this.actor.type,this.actor);
     return {...await super._prepareContext(options),...data};

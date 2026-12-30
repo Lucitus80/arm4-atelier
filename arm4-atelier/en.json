@@ -3,7 +3,8 @@
     "Actor": {
       "magus": "Magus",
       "companion": "Companion",
-      "grog": "Grog"
+      "grog": "Grog",
+      "familiar": "Familiar"
     },
     "Item": {
       "ability": "Ability",

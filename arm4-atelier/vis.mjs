@@ -1,3 +1,4 @@
+import {goldPool} from "./bond-state.mjs";
 import {twDefect} from "./twilight.mjs";
 import {spellSum} from "./spell-state.mjs";
 import {techniques,forms} from "./layout.mjs";
@@ -48,6 +49,12 @@ export function visDialog(actor){
 export function visPlan(actor,o){
   const {technique:t,form:f,kind}=o;
   const ritual=kind==="Ritual",spont=kind==="Spontaneous",copies=o.copies??1;
+  if(spont&&realmItem(actor,"flaw","Non-Spontaneity"))throw new Error("Non-Spontaneity prevents spontaneous magic.");
+  if(spont&&!o.level&&(realmItem(actor,"flaw","Chaotic Magic")||o.spend&&realmItem(actor,"virtue","Life-Linked Spontaneous Magic")))throw new Error("Declare the desired level before casting.");
+  if(o.mastered&&(realmItem(actor,"flaw","Chaotic Magic")||realmItem(actor,"flaw","Unpredictable Magic")))throw new Error("Mastery unavailable.");
+  const urge=actor.flags?.["arm4-atelier"]?.addiction;
+  if(urge&&realmItem(actor,"flaw","Magic Addiction")&&!(spont&&o.spend||kind==="Formulaic"&&o.level>=urge.level))
+    throw new Error("Magic Addiction · Cast a fatiguing spontaneous spell or a formulaic spell of level "+urge.level+" or higher.");
   const boost=o.boost??0,extensions=Number(!!o.range)+Number(!!o.duration);
   const magnitude=Math.ceil((o.level||0)/5);
   const cost=(Number(ritual)+extensions)*magnitude;
@@ -70,7 +77,7 @@ export function visPlan(actor,o){
   const effective=Math.min(limit,Math.min(ts,technique)+Math.min(fs,form));
   const waste=total-effective;
   const next={...stock,[t]:stock[t]-technique,[f]:stock[f]-form};
-  const minutes=ritual?magnitude*((o.text?30:15)+extensions*15):o.care?magnitude:0;
+  const minutes=(ritual?magnitude*((o.text?30:15)+extensions*15):o.care?magnitude:0)+Number(!!o.analogue);
   const rounds=ritual?0:Math.max(o.text?magnitude:0,!o.fast && realmItem(actor,"flaw","Slow Caster")?2:0);
   const timing=[minutes && minutes+" min",rounds && rounds+" round(s)"].filter(Boolean).join(" + ");
   const summary=[total && ("Spend "+total+" · "+t+" "+technique+" / "+f+" "+form+" · Effective "+effective+" / limit "+limit),
@@ -91,8 +98,10 @@ export function castDice(actor,o,plan,interrupted=false){
     if(o.care || realmItem(actor,"virtue","Cautious Sorcerer"))
       pool=Math.max(1,pool-Number(!!o.care)-Number(!!realmItem(actor,"virtue","Cautious Sorcerer")));
   }
+  if((o.kind==="Formulaic"||plan.total)&&realmItem(actor,"flaw","Chaotic Magic"))pool*=2;
   if(o.text) pool*=2;
   if(plan.total && a.regio && a.realm!=="Magic") pool*=2;
+  if(mode==="Stress") pool=goldPool(actor,pool);
   if(pool>240) throw new Error("Botch pool exceeds the supported 240 dice.");
   return {mode,pool,forced};
 }

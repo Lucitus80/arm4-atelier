@@ -1,4 +1,5 @@
-import {heatWard} from "./spell-state.mjs";
+import {cordBonus} from "./bond-state.mjs";
+import {heatWard,spellSum} from "./spell-state.mjs";
 import {body,fatigue as fatigueLevels,traits} from "./layout.mjs";
 import {resolveCheck,confidenceCheck,condition,conditionEffects,burden,defenses,rollEffects,resultCard} from "./rolls.mjs";
 import {compareDamage} from "./armor.mjs";
@@ -37,6 +38,7 @@ export async function resolvePeril(actor,o,d10){
       if(o.balance) bonuses.push(...(effects.optional.get("avoid falling or tripping")?.effects??[]));
     }
     if(kind==="cure") bonuses.push(...(effects.optional.get("disease recovery")?.effects??[]));
+    if(kind==="deprivation") bonuses.push(...cordBonus(actor,"bronze"));
     if(o.modifier) bonuses.push(bonus("Modifier",o.modifier));
     const untrained=athletics && !ability;
     const mode=untrained?"Stress":o.mode||"Stress";
@@ -83,7 +85,8 @@ export async function resolvePeril(actor,o,d10){
     notes.push(o.surface+" surface · "+feet+" effective ft");
     if(feet>0) await damage("Quality",Math.floor(feet/2),surfaces[o.surface],"half");
   }
-  if(kind==="deprivation"){
+  if(kind==="deprivation"&&o.need==="Underwater"&&spellSum(actor,"waterBreathing"))notes.push("Lungs of the Fish · Breathing underwater");
+  else if(kind==="deprivation"){
     const r=await check("Deprivation · "+o.need,o.ease);
     if(!r.success){
       if(s.fatigue===5) bodyLoss=1;
@@ -145,7 +148,7 @@ export function perilDialog(actor,publish){
     <label><input type="checkbox" name="specialty"><span>Athletics specialty +1</span></label>
     <label><input type="checkbox" name="balance"><span>Apply Perfect Balance</span></label>
     <label>Soak modifier<input name="soak" type="number" value="0" required></label>
-    <label>Missing need<select name="need"><option>Air</option><option>Water</option><option>Warmth</option><option>Food</option><option>Other</option></select></label>
+    <label>Missing need<select name="need"><option>Air</option><option>Underwater</option><option>Water</option><option>Warmth</option><option>Food</option><option>Other</option></select></label>
     <label>Poison<input name="poison" type="text" maxlength="80"></label>
     <label>Onset<input name="onset" type="text" placeholder="e.g. 1 hour" maxlength="80"></label>
     <label>Severe if short by<input type="number" name="severe" min="1" value="5" required></label>

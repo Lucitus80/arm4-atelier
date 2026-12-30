@@ -7,7 +7,7 @@ const twilightKey="flags.arm4-atelier.twilight";
 const twilightArts=[...techniques,...forms];
 const goodTable=["Increased understanding","Increased understanding","Increased understanding","Affinity","Affinity","Increase in Art","Magic Theory","Arcane Ability","Special"];
 const badTable=["Blatant Gift","Blatant Gift","Deficiency","Deficiency","Clumsy Magic","Mental defect","Physical defect","Automatic magic","Special"];
-const writingLimits=[[1,2],[2,3],[3,4],[5,6],[1,1]];
+export const writingLimits=[[1,2],[2,3],[3,4],[5,6],[1,1]];
 export const twilightState=a=>structuredClone({points:0,queue:[],history:[],marks:[],understanding:{},defects:{},...a.flags?.["arm4-atelier"]?.twilight});
 const wisdom=a=>Number(realmItem(a,"ability","Enigmatic Wisdom")?.system.score)||0;
 const twHas=(a,s,name)=>s.marks.includes(name)||!!realmItem(a,"flaw",name);
@@ -15,7 +15,7 @@ export function twilightSummary(actor){
   const s=twilightState(actor);
   return [s.points+" / 24 Twilight",s.points>=24?"Final Twilight":s.queue.length?s.queue.length+" pending":"",s.out?"Unconscious":""].filter(Boolean).join(" · ");
 }
-function addTwilight(s,n,reason){
+export function addTwilight(s,n,reason){
   if(!Number.isSafeInteger(n)||n<1||s.points>=24) throw new Error("Check Twilight points.");
   s.points+=n;
   s.history.push(reason+" · +"+n+" → "+s.points);
@@ -37,17 +37,23 @@ function twRoll(checks,d10,pool=1){
     checks.push({title,result});return result;
   };
 }
-async function exposure(actor,s,source,roll,notes){
+async function exposure(actor,s,source,roll,notes,event){
   const w=wisdom(actor);
   const r=await roll("Twilight check","Stress",[{label:"Twilight points",value:s.points},{label:"Enigmatic Wisdom",value:w}],24);
   if(!r.success){
     const text=source+" · No Twilight ("+r.total+"). Any botch still applies.";
     notes.push(text);s.history.push(text);return;
   }
+  await enterTwilight(actor,s,source,roll,notes,event?.pawns??0,source+" · Twilight check "+r.total);
+  if(event?.pawns&&s.queue.at(-1)?.kind==="control")s.queue.at(-1).aura=event.aura;
+}
+export async function enterTwilight(actor,s,source,roll,notes,magnitude=0,reason=source){
+  if(s.points>=24) return;
+  const w=wisdom(actor);
   const gain=Math.max(1,(await roll("Twilight gain","Simple",[{label:"Enigmatic Wisdom",value:-w}])).total);
-  addTwilight(s,gain,source+" · Twilight check "+r.total);
+  addTwilight(s,gain,reason);
   const aura=localAura(actor);
-  if(s.points<24) s.queue.push({kind:"control",source,aura:aura.rating});
+  if(s.points<24) s.queue.push({kind:"control",source,aura:aura.rating,magnitude});
   notes.push("Twilight +"+gain+" → "+s.points+(s.points>=24?" · Final Twilight":" · Control pending"));
 }
 export async function spellBotch(actor,out,d10,count,source){
@@ -95,7 +101,7 @@ export async function resolveTwilight(actor,o,d10){
     if(!task||task.kind!==action) throw new Error("Select a pending event.");
     s.queue.splice(o.index??0,1);
     const source=task.source;
-    const queueControl=()=>s.queue.unshift({kind:"control",source,aura:task.aura});
+    const queueControl=()=>s.queue.unshift({kind:"control",source,aura:task.aura,magnitude:task.magnitude??0});
     async function table(good){
       const list=good?goodTable:badTable;
       for(let attempts=0;attempts<100;attempts++){
@@ -136,7 +142,7 @@ export async function resolveTwilight(actor,o,d10){
       if(o.choice==="Roll for Twilight"){
         if(task.checked) throw new Error("Twilight was already checked.");
         const before=s.points;
-        await exposure(actor,s,source,roll,notes);
+        await exposure(actor,s,source,roll,notes,task);
         if(s.points===before) s.queue.push({...task,checked:true});
       }else if(o.choice==="Caster overwhelmed"){
         const r=await roll("Resist collapse","Stress",[twBonus("Stamina",actor.system.traits.sta.score),...rollEffects(actor,null,"sta").automatic],6);
@@ -146,7 +152,7 @@ export async function resolveTwilight(actor,o,d10){
     }else if(action==="control"){
       const a=await roll("Twilight control","Stress",[twBonus("Intelligence",actor.system.traits.int.score),...rollEffects(actor,null,"int").automatic,
         twBonus("Strong-Willed",realmItem(actor,"virtue","Strong-Willed")?3:0),twBonus("Enigmatic Wisdom",wisdom(actor)),twBonus("Assistance",o.help??0)]);
-      const b=await roll("Intensity","Simple",[twBonus("Dominant aura",task.aura),twBonus("Circumstances",o.intensity??0)]);
+      const b=await roll("Intensity","Simple",[twBonus("Dominant aura",task.aura),twBonus("Experiment magnitude",task.magnitude??0),twBonus("Circumstances",o.intensity??0)]);
       log(source+" · Control "+a.total+" vs intensity "+b.total+(a.botches?" · Botch":""));
       if(!a.botches&&a.total===b.total){s.queue.unshift({...task,kind:"tie"});log("Tie · storyguide decides");}
       else await table(!a.botches&&a.total>b.total);
@@ -202,6 +208,7 @@ export async function resolveTwilight(actor,o,d10){
 export function twDefect(actor,art){
   const existing=Array.from(actor.items??[]).find(i=>i.type==="flaw"&&/magic(al)? deficiency/i.test(i.name)&&
     (i.name+" "+i.system.selection).toLowerCase().includes(art.toLowerCase()));
+  if(art==="Vim"&&Array.from(actor.items??[]).some(i=>i.type==="virtue"&&/^elementalist$/i.test(i.name.trim())))return 2;
   const grade=existing?(/major/i.test(existing.name+" "+existing.system.selection)?2:1):0;
   return Math.max(grade,actor.flags?.["arm4-atelier"]?.twilight?.defects?.[art]??0);
 }
@@ -240,9 +247,9 @@ export function twilightDialog(actor,publish){
     const li=document.createElement("li");li.textContent=line;form.querySelector("ol").append(li);
   }
   const add=(name,key)=>f.event.add(new Option(name,key));
-  s.queue.forEach((e,i)=>add(({botch:"Spell botch",control:"Control",tie:"Tie",apply:"Apply"})[e.kind]+" · "+(e.name||e.source),String(i)));
+  s.queue.forEach((e,i)=>add(({botch:e.pawns?"Vis study botch":"Spell botch",control:"Control",tie:"Tie",apply:"Apply"})[e.kind]+" · "+(e.name||e.source),String(i)));
   if(s.out) add("End unconsciousness","wake");
-  add("Check for Twilight","check");add("Award Twilight points","points");add("Longevity potion","potion");add("Record an episode note","note");
+  add("Check for Twilight","check");add("Award Twilight points","points");if(!actor.flags?.["arm4-atelier"]?.aging?.reliance) add("Longevity potion","potion");add("Record an episode note","note");
   for(const k of twilightArts.slice().sort((x,y)=>actor.system.arts[y].score-actor.system.arts[x].score)) f.art.add(new Option(k+" "+actor.system.arts[k].score,k));
   const show=(el,on)=>el.disabled=el.parentElement.hidden=!on;
   const selected=()=>s.queue[f.event.value];
@@ -251,7 +258,7 @@ export function twilightDialog(actor,publish){
     const final=s.points>=24;
     if(reset){
       let choices=[];
-      if(action==="botch") choices=botchChoices.filter(c=>!task.checked||c!=="Roll for Twilight");
+      if(action==="botch") choices=(task.pawns?["Storyguide ruling","Roll for Twilight"]:botchChoices).filter(c=>!task.checked||c!=="Roll for Twilight");
       if(action==="tie") choices=["Good","Bad"];
       if(action==="apply"){
         choices=["Record ruling"];
@@ -281,7 +288,7 @@ export function twilightDialog(actor,publish){
       check:"Stress + Twilight points + Enigmatic Wisdom. At 24+ gain at least one point.",
       points:"Irreversible. At 24 points this magus enters Final Twilight.",
       potion:s.potions?"Confirm another 20 years of reliance.":"Confirm the first year of reliance.",
-      control:"Intelligence vs intensity · aura "+task?.aura+" at exposure. Resolve when the storyguide is ready.",
+      control:"Intelligence vs intensity · aura "+task?.aura+(task?.magnitude?" + experiment magnitude "+task.magnitude:"")+" at exposure. Resolve when the storyguide is ready.",
       tie:"Neither side won. Use the storyguide’s ruling.",
       botch:task?.source,apply:task?.source+" · "+name+(task?.amount?" · "+task.amount+" XP":""),
       note:"Record duration, bodily control or a lasting change.",wake:"End the collapse caused by a spell botch."

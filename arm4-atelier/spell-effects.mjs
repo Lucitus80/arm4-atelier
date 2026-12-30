@@ -1,6 +1,10 @@
+import {storyPrompts} from "./spell-limits.mjs";
+import {spellGear,extendedDamage} from "./extended-effects.mjs";
+import {techniques,forms} from "./layout.mjs";
 import {playProfile,spellProfiles,profileInputs,traitChecks,undoTargets,undoSpells} from "./spell-profiles.mjs";
+import {liveBond,bondRange,bondHas} from "./bond-state.mjs";
 import {actorKey,appliesTo,durationEnds} from "./targets.mjs";
-import {spellState,expireEffects,spellSum,heatWard} from "./spell-state.mjs";
+import {sustainedSpells,spellState,expireEffects,spellSum,heatWard} from "./spell-state.mjs";
 import {resolveCheck,rollEffects,condition,conditionEffects,burden,defenses,resultCard} from "./rolls.mjs";
 import {compareDamage} from "./armor.mjs";
 import {recoveryState} from "./recovery.mjs";
@@ -48,6 +52,7 @@ export function spellRule(c){
   if(Object.hasOwn(drains,n)||n==="The Wound that Weeps") return "Fatigue check";
   if(healingSpells.includes(n)) return "Healing";
   if(Object.hasOwn(sleepSpells,n)||["The Kiss of Death","Clenching Grasp of the Crushed Heart","Stench of the Twenty Corpses","Flash of the Scarlet Flames","The Many-Hued Conflagration"].includes(n)) return "Resistance check";
+  if(Object.hasOwn(storyPrompts,n))return "Storyguide";
   return "Record";
 }
 export function naturalSpec(c){
@@ -80,7 +85,21 @@ function trackPatch(actor,wounds,fatigue,dead=false){
 }
 export function endSpell(actor,trigger,id){
   const {state,wounds,ended}=expireEffects(actor,trigger,id);
-  const patch=wounds&&!recoveryState(actor).dead?trackPatch(actor,wounds,0):{};
+  const removed=spellState(actor).active.filter(e=>!state.active.some(x=>x.id===e.id));
+  const sick=removed.reduce((n,e)=>n+(e.restoreSick??0),0);
+  const patch=(wounds||sick)&&!recoveryState(actor).dead?trackPatch(actor,wounds,sick):{};
+  if(sick)patch["flags.arm4-atelier.sick"]=Math.min(5,(actor.flags?.["arm4-atelier"]?.sick??0)+sick);
+  for(const e of removed)if(e.shellId&&Array.from(actor.items).some(i=>i.id===e.shellId))
+   (patch.items??=[]).push({_id:e.shellId,flags:{"arm4-atelier":{[e.shellKey??"falseShell"]:0}}});
+  const held=sustainedSpells(actor);
+  const stopped=held.filter(e=>trigger==="End"&&id===e.id||removed.some(r=>r.id===e.id));
+  if(stopped.length){
+    patch["flags.arm4-atelier.sustained"]=held.filter(e=>!stopped.includes(e));
+    for(const e of stopped){
+      if(!removed.some(r=>r.id===e.id))ended.push(e.name);
+      if(!state.resolved.includes(e.id))state.resolved=[...state.resolved,e.id].slice(-256);
+    }
+  }
   return {patch:{...patch,"flags.arm4-atelier.spellState":state},ended};
 }
 export function alreadyResolved(actor,c){
@@ -122,8 +141,16 @@ export async function resolveEffect(actor,c,o,d10){
     if(patch["system.body"]!=null) notes.push("Body → "+body[patch["system.body"]]);
     if(patch["system.fatigue"]!=null) notes.push("Fatigue → "+fatigueNames[patch["system.fatigue"]]);
     if(patch["flags.arm4-atelier.recovery"]?.dead) notes.push("Fatal result · Storyguide review required.");
+    const bond=liveBond(actor);
+    if(!old&&!o.blocked&&!actor.flags?.["arm4-atelier"]?.faithImmune&&bondHas(bond,"Linked Targets")&&bondRange(bond,"positive")&&c.recipients?.some(t=>t.key===actorKey(actor))){
+      patch["flags.arm4-atelier.linkedCasts"]=[...(actor.flags?.["arm4-atelier"]?.linkedCasts??[]),c.castId].slice(-256);
+      notes.push("Linked Targets · Resolve this effect on the partner through Resist Magic.");
+    }
+    const maintained=sustainedSpells(actor);
+    if(maintained.some(h=>h.id===c.castId)&&!keep&&(!c.recipients?.length||c.recipients.every(t=>t.self)))
+      patch["flags.arm4-atelier.sustained"]=maintained.filter(h=>h.id!==c.castId);
     patch["flags.arm4-atelier.spellState"]={active,resolved:old?state.resolved:[...state.resolved,c.castId].slice(-256)};
-    return {patch,logs,notes};
+    return {patch,logs,notes,secret:n==="Circular Ward Against Demons"&&logs.length>0};
   }
   if(o.blocked || actor.flags?.["arm4-atelier"]?.faithImmune && !old){
     notes.push("Resisted · No effect.");return finish();
@@ -136,13 +163,13 @@ export async function resolveEffect(actor,c,o,d10){
     if(r.success){notes.push("Natural resistance succeeded.");return finish();}
   }
   if(rule==="Spell profile"){
-    const damage=async(amount,{half=false,fire=false,bonus=0}={})=>{
+    const damage=async(amount,{half=false,fire=false,bonus=0,fall=false}={})=>{
       const ward=heatWard(actor,amount);
       if(fire&&ward.immune){notes.push("Heat ward stops the flames.");return 0;}
       const scores=defenses(actor);
       const magic=scores.situational.filter(b=>["Spell damage","Direct magical damage"].includes(b.label)).reduce((v,b)=>v+b.value,0);
-      const r=await roll("Spell damage",[{label:"Damage",value:amount}],null,"Simple");
-      const hit=compareDamage(scores,r.total,bonus+magic+(fire?ward.bonus:0)+(o.soak??0),half?"half":"full");
+      const r=await roll(fall?"Fall":"Spell damage",[{label:"Damage",value:amount}],null,fall?"Quality":"Simple");
+      const hit=compareDamage(scores,r.total,bonus+(fall?0:magic)+(fire?ward.bonus:0)+(o.soak??0),half?"half":"full");
       notes.push("Damage "+r.total+" · Soak "+hit.soak+" · Body loss "+hit.loss);
       return hit.loss;
     };
@@ -153,6 +180,11 @@ export async function resolveEffect(actor,c,o,d10){
     };
     ({keep,wounds,fatigue,dead}=await playProfile({actor,c,o,entry,old,stat,roll,notes,state,damage,extraPatch,undo}));
     wounds+=restored;
+  }else if(rule==="Storyguide"){
+    const [label,scope]=storyPrompts[n],detail=o.detail?.trim().slice(0,240);
+    notes.push(scope);
+    if(detail){notes.push(label+" · "+detail);entry.name+=" · "+detail;entry.detail=detail;}
+    keep=!["Instant","Momentary"].includes(entry.duration);
   }else if(rule==="Damage"){
     const size={label:"Size",value:(actor.system.size??0)+spellSum(actor,"sizeChange")};
     if(mode==="Printed"&&o.variant){
@@ -253,6 +285,7 @@ export async function resolveEffect(actor,c,o,d10){
   return finish();
 }
 export function appendEffect(card,out){
+  if(out.secret)card.secret=true;
   for(const log of out.logs){
     const line=resultCard(log.title,log.result);
     line.className="casting-check";
@@ -275,6 +308,9 @@ export function effectControls(form,actor){
     <label>Best successful Chirurgy<input name="aid" type="number" min="0" required value="0"></label>
     <label><input type="checkbox" name="naturalCheck">Also roll natural resistance</label>
     <label>Circumstance<select name="variant"></select></label>
+    <label><span>Outcome</span><input type="text" name="detail" maxlength="240"></label>
+    <label>Target item<select name="gearId" required></select></label>
+    <label>Art of collected vis<select name="visArt"></select></label>
     <label><span>Parameter</span><input type="number" required name="parameter"></label>
     <label><span>Count</span><input type="number" name="participants" min="2" max="100" required value="2"></label>
     <label><span>Combined level</span><input type="number" name="combined" required></label>
@@ -288,6 +324,7 @@ export function effectControls(form,actor){
     const option=document.createElement("option");option.value=i.system.score;option.label=i.name;
     area.querySelector("datalist").append(option);
   }
+  for(const k of [...techniques,...forms])f.visArt.add(new Option(k,k));
   for(const [key,name] of Object.entries(traits)) f.stat.add(new Option(name,key));
   const show=(el,on)=>el.disabled=el.parentElement.hidden=!on;
   function refresh(c,reset){
@@ -310,6 +347,9 @@ export function effectControls(form,actor){
     const profile=apply&&rule==="Spell profile",n=c?.spellName;
     const input=profileInputs[n];
     if(reset){
+      f.gearId.replaceChildren(new Option("Choose a target item",""));
+      if(["Decay Fur and Hide","Shell of Opaque Mysteries","Shell of False Determinations"].includes(n))
+        for(const i of spellGear(actor,n))f.gearId.add(new Option(i.name,i.id));
       f.variant.replaceChildren();f.undoId.replaceChildren();f.personality.value=0;
       if(Object.hasOwn(secondaryChecks,n)) secondaryChecks[n].forEach((label,i)=>f.variant.add(new Option(label,String(i))));
       if(c&&Object.hasOwn(spellProfiles,n)){
@@ -337,7 +377,14 @@ export function effectControls(form,actor){
     show(f.variant,profile||secondary);
     if(n==="Suppressing the Wizard’s Handiwork") f.undoId.previousSibling.textContent="Effect to suppress";
     else f.undoId.previousSibling.textContent="Effect to remove";
-    show(f.parameter,profile&&!!input);
+    if(reset)f.detail.value="";
+    show(f.detail,apply&&rule==="Storyguide");
+    if(rule==="Storyguide")f.detail.previousElementSibling.textContent=storyPrompts[n][0];
+    const gear=profile&&["Decay Fur and Hide","Shell of Opaque Mysteries","Shell of False Determinations"].includes(n)&&f.variant.value==="1";
+    const gather=profile&&n==="Gather the Essence of the Beast"&&f.variant.value==="1";
+    show(f.gearId,gear);show(f.visArt,gather);
+    show(f.parameter,profile&&!!input&&!gear&&(n!=="Gather the Essence of the Beast"||gather));
+    if(gather)f.parameter.min=1;
     show(f.personality,profile&&traitChecks.includes(n));
     show(f.undoId,profile&&undoSpells.includes(n));
     show(f.stat,apply&&rule==="Track");
@@ -347,20 +394,40 @@ export function effectControls(form,actor){
     f.amount.min=damage||rule==="Track"?-100:0;
     f.amount.previousElementSibling.textContent=damage?"Damage bonus":"Amount";
     show(f.flames,apply&&damage&&!skipDamage);
-    const canHarm=profile&&["The Hunter’s Lethal Arrow","Deluge of Rushing and Dashing","Ice of Drowning","Infernal Smoke of Death","Wings of the Soaring Wind","Wall of Thorns","Dance of the Staves","Tangle of Wood and Thorns","Heat of the Searing Forge","Circle of Encompassing Flames","Prison of Flames","Tremulous Vault of the Torch’s Flame","Burst of the Sweeping Flames","The Earth Split Asunder","Palm of Flame","Incantation of Putrid Wine"].includes(n);
+    const canHarm=profile&&[...extendedDamage,"The Hunter’s Lethal Arrow","Deluge of Rushing and Dashing","Ice of Drowning","Infernal Smoke of Death","Wings of the Soaring Wind","Wall of Thorns","Dance of the Staves","Tangle of Wood and Thorns","Heat of the Searing Forge","Circle of Encompassing Flames","Prison of Flames","Tremulous Vault of the Torch’s Flame","Burst of the Sweeping Flames","The Earth Split Asunder","Palm of Flame","Incantation of Putrid Wine"].includes(n);
     show(f.soak,apply&&(damage&&!skipDamage||canHarm));
     show(f.dodge,apply&&damage&&c?.spellName==="Arc of Fiery Ribbons");
     show(f.aid,apply&&c?.spellName==="The Chirurgeon’s Healing Touch");
     show(f.naturalCheck,apply&&!!naturalSpec(c)&&rule==="Record"&&f.kind.value!=="natural");
     show(f.adjust,apply&&(profile||secondary||["Mighty Torrent of Water","Tower of Whirling Water"].includes(n)||rule==="Healing"||rule==="Resistance check"||rule==="Fatigue check"||!f.naturalCheck.disabled||c?.spellName==="Crest of the Earth Wave"));
     area.querySelector("small").textContent=finished?"Already resolved for this character.":c?
-      [c.caster,c.reach,c.area,c.lasting,rule==="Record"?"Storyguide resolves the description":rule,c.page&&"p. "+c.page].filter(Boolean).join(" · "):"";
+      [c.caster,c.reach,c.area,c.lasting,rule==="Storyguide"?storyPrompts[n][1]:rule==="Record"?"Storyguide resolves the description":rule,c.page&&"p. "+c.page].filter(Boolean).join(" · "):"";
     return apply;
   }
-  return {refresh,read:()=>({action:f.effectMode.value,amount:f.amount.disabled?undefined:f.amount.valueAsNumber,adjust:f.adjust.disabled?0:f.adjust.valueAsNumber,
-    count:f.participants.valueAsNumber,combined:f.combined.valueAsNumber,variant:Number(f.variant.value),parameter:f.parameter.disabled?undefined:f.parameter.valueAsNumber,
+  return {refresh,read:()=>({action:f.effectMode.value,detail:f.detail.value,amount:f.amount.disabled?undefined:f.amount.valueAsNumber,adjust:f.adjust.disabled?0:f.adjust.valueAsNumber,
+    count:f.participants.valueAsNumber,combined:f.combined.valueAsNumber,variant:Number(f.variant.value),parameter:f.parameter.disabled?0:f.parameter.valueAsNumber,gearId:f.gearId.value,visArt:f.visArt.value,
     personality:f.personality.valueAsNumber,undoId:f.undoId.value,stat:f.stat.value,fire:f.flames.checked,dodge:f.dodge.checked,soak:f.soak.disabled?0:f.soak.valueAsNumber,aid:f.aid.valueAsNumber,
     natural:!f.naturalCheck.disabled&&f.naturalCheck.checked})};
+}
+// pp. 73–75. Check the caster once, even when several subjects are affected.
+export async function maintainEffect(actor,id,ease,pool,adjust,d10){
+  const held=sustainedSpells(actor).find(e=>e.id===id);
+  if(!held||![6,9,12,15].includes(ease)||!Number.isInteger(pool)||pool<0||pool>100)
+    throw new Error("Check the ongoing spell and distraction.");
+  const skill=Array.from(actor.items??[]).find(i=>i.type==="ability"&&i.name.trim().toLowerCase()==="concentration");
+  const bonuses=[{label:"Intelligence",value:actor.system.traits.int.score},
+    {label:"Concentration",value:Number(skill?.system.score)||0},...rollEffects(actor,null,"int").automatic,
+    ...(skill?rollEffects(actor,skill,"").automatic:[]),...conditionEffects(actor),
+    {label:"Mastery",value:held.mastered?1:0},{label:"Adjustment",value:adjust}];
+  const result=await resolveCheck({mode:"Stress",ease,bonuses,botchDice:pool+spellSum(actor,"extraDice")},d10);
+  const patch=result.success?{}:endSpell(actor,"End",id).patch;
+  if(result.botches){
+    const tired=trackPatch(actor,0,1);
+    if(patch["flags.arm4-atelier.recovery"])Object.assign(patch["flags.arm4-atelier.recovery"],{fatigue:tired["system.fatigue"]??actor.system.fatigue,rest:0});
+    else Object.assign(patch,tired);
+    patch["system.fatigue"]=tired["system.fatigue"]??actor.system.fatigue;
+  }
+  return {patch,logs:[{title:"Concentration",result}],notes:[result.success?"Spell maintained.":"Concentration lost · End on other affected sheets."+(result.botches?" Fatigue −1.":"")]};
 }
 export function spellDialog(actor,publish){
   const dialog=document.createElement("dialog");
@@ -370,11 +437,20 @@ export function spellDialog(actor,publish){
     <label>Action<select name="event"><option value="End">End selected</option><option value="tick">Next round</option>
     <option value="Diameter">Two minutes passed</option><option value="Sun">Sunrise or sunset</option>
     <option>New moon</option><option>Full moon</option><option value="Season">Solstice or equinox</option>
-    <option>One round</option><option>Break ring</option></select></label>
+    <option>One round</option><option>Break ring</option>
+    <option value="Arms">Arms lowered</option><option value="Contradiction">Illusion contradicted</option>
+    <option value="Move">Movement</option><option value="Touch">Touched</option><option value="Stop">Stop traveling</option>
+    <option value="Long halt">Halt over ten minutes</option><option value="Sight">End blind navigation</option>
+    <option value="Threat">Animal threatened or aroused</option><option value="Submerge">Submerged</option></select></label>
+    <label title="Use the highest applicable difficulty">Distraction<select name="interruption"><option value="6">Walking · 6</option><option value="9">Jostled, noise or flash · 9</option><option value="12">Running or knocked down · 12</option><option value="15">Dodging or damaged · 15</option></select></label>
+    <label>Botch dice<input name="risk" type="number" min="0" max="100" required value="1"></label>
     <label>Roll modifier<input type="number" name="adjust" required value="0"></label>
     <footer><button type="button">Close</button><button type="submit">Apply</button></footer></form>`;
   const form=dialog.querySelector("form"),f=form.elements,info=form.querySelector(".arm4-effects");
-  const list=spellState(actor).active;
+  const held=sustainedSpells(actor),local=spellState(actor).active;
+  const list=[...local,...held.filter(h=>!local.some(e=>e.id===h.id))];
+  const concentration=new Option("Check concentration","Maintain");
+  f.event.add(concentration);
   list.forEach((e,i)=>f.active.add(new Option(e.name,String(i))));
   const get=()=>list[f.active.value];
   function update(){
@@ -382,12 +458,18 @@ export function spellDialog(actor,publish){
     info.textContent=e?[e.caster,e.duration,durationEnds[e.duration],e.restore&&"Temporary Body levels "+e.restore,
       e.seasons&&"Seasons left "+e.seasons,e["Full moon"]&&"Full moon seen",e["New moon"]&&"New moon seen"].filter(Boolean).join(" · "):"No active effects. Use Resist Magic to resolve an incoming spell.";
     form.querySelector("p").textContent=e?.text??"";
+    for(const opt of Array.from(f.event.options).slice(9))opt.disabled=!list.some(x=>x.ends?.includes(opt.value));
+    const ongoing=held.find(h=>h.id===e?.id);
+    concentration.disabled=!ongoing;
+    if(ongoing)info.textContent+=" · Maintaining · "+(ongoing.recipients.join(", ")||"Scene");
+    if(f.event.selectedOptions[0]?.disabled&&f.event.value!=="tick")f.event.value="End";
     f.event.options[1].textContent=e?.next??"Next round";
     const suppressed=list.some(s=>s.suppresses===e?.id&&e?.id);
     if(suppressed) info.textContent+=" · Suppressed";
     f.event.options[1].disabled=!e?.repeat||suppressed;
     if((!e?.repeat||suppressed) && f.event.value==="tick") f.event.value="End";
-    f.adjust.parentElement.hidden=f.event.value!=="tick";
+    for(const field of [f.interruption,f.risk])field.disabled=field.parentElement.hidden=f.event.value!=="Maintain";
+    f.adjust.disabled=f.adjust.parentElement.hidden=!["tick","Maintain"].includes(f.event.value);
     form.querySelector("[type=submit]").disabled=!e;
   }
   form.oninput=update;update();
@@ -402,7 +484,10 @@ export function spellDialog(actor,publish){
     let patch;
     await publish(async d10=>{
       const card=document.createElement("div");card.className="arm4-result";
-      if(trigger==="tick"){
+      if(trigger==="Maintain"){
+        const out=await maintainEffect(actor,e.id,Number(f.interruption.value),f.risk.valueAsNumber,f.adjust.valueAsNumber,d10);
+        patch=out.patch;card.textContent=e.name;appendEffect(card,out);
+      }else if(trigger==="tick"){
         const out=await resolveEffect(actor,e.cast,{tick:e.id,adjust:f.adjust.valueAsNumber},d10);
         patch=out.patch;
         card.textContent=e.name+" · "+(e.next??"Next round");
@@ -426,4 +511,4 @@ export function spellDialog(actor,publish){
   };
   dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
 }
-export const spellSnapshot=actor=>JSON.stringify([actor.system.age,recoveryState(actor),spellState(actor),actor.flags?.["arm4-atelier"]?.faithImmune]);
+export const spellSnapshot=actor=>JSON.stringify([actor.system,actor.flags?.["arm4-atelier"],Array.from(actor.items??[],i=>[i.id,i.name,i.system,i.flags?.["arm4-atelier"]])]);

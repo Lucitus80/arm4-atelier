@@ -26,6 +26,17 @@
         <label>Year Born<input name="system.born" value="{{../s.born}}"></label>
         <label>Year<input name="system.year" value="{{../s.year}}"></label>
       </div>
+      {{#if @root.animal}}
+      <div class="details familiar-stats">
+        <label>Species<input name="system.species" value="{{../s.species}}"></label>
+        <label>Magic Resistance<input type="number" min="0" name="system.resistance" value="{{../s.resistance}}"></label>
+        <label>Magic Might<input type="number" min="0" name="system.might" value="{{../s.might}}"></label>
+        <label>Remaining Might<input type="number" min="0" name="system.mightLeft" value="{{../s.mightLeft}}"></label>
+      </div>
+      <label>Natural magical powers · one per line<textarea name="system.powers" rows="2">{{../s.powers}}</textarea></label>
+      {{/if}}
+      {{#if @root.bondedRole}}<div class="register effect-strip"><span data-bond>{{../bondSummary}}</span>
+      {{#if @root.editable}}<button type="button" data-action="familiar">Familiar Bond</button>{{/if}}</div>{{/if}}
       <div class="register aura-strip"><strong data-aura>{{../aura}}</strong>
         {{#if @root.editable}}<button type="button" data-action="realms">Auras &amp; Regiones</button>{{/if}}</div>
       <div class="register effect-strip"><span data-spell-summary>{{../spellSummary}}</span>
@@ -83,6 +94,9 @@
         <div class="aura-strip"><strong data-aura>{{../aura}}</strong>
           {{#if @root.editable}}<button type="button" data-action="realms">Auras &amp; Regiones</button>{{/if}}</div>
         {{#if @root.editable}}<div class="register-title ward-line"><strong>Seasonal work</strong><button type="button" data-action="laboratory">Laboratory Activities</button></div>{{/if}}
+        {{#if @root.editable}}<div class="register-title ward-line"><strong>Manuscripts</strong><button type="button" data-action="archive">Laboratory Texts</button></div>{{/if}}
+        {{#if @root.editable}}<div class="register-title ward-line"><strong>Teaching</strong><button type="button" data-action="apprentices">Apprentices</button></div>{{/if}}
+        {{#if @root.editable}}<div class="register-title ward-line"><strong>Longevity</strong><button type="button" data-action="longevity">Longevity Potions</button></div>{{/if}}
         <div class="register-title ward-line"><strong data-vis>{{../casting.vis}}</strong>
           {{#if @root.editable}}<button type="button" data-action="vis">Raw Vis</button>{{/if}}
         </div>
@@ -131,6 +145,10 @@
       </div>
       <small>Weapons and armor count when Equipped is Yes or Carried. Other equipment counts when Carried is Yes.</small>
       {{/if}}
+      {{#if talents}}{{#if @root.editable}}
+      <div class="register-title ward-line"><strong>Experience</strong><button type="button" data-action="advancement">Advancement</button></div>
+      <div class="register-title ward-line"><strong>Seasonal study</strong><button type="button" data-action="books">Books &amp; Arcane Studies</button></div>
+      {{/if}}{{/if}}
       {{#each entries}}
       <div class="register" data-kind="{{type}}">
         <div class="register-title">

@@ -1,3 +1,4 @@
+import {cordBonus,liveBond} from "./bond-state.mjs";
 import {spellBonuses,spellSum,effectsOf} from "./spell-state.mjs";
 import {auraEffect,localAura,realms,talentPower} from "./aura.mjs";
 import {armorStats,wornArmor,defenseScores} from "./armor.mjs";
@@ -65,7 +66,11 @@ const normalized=text=>String(text??"").trim().toLowerCase().replace(/\s+/g," ")
 // Only complete, signed identifier lines in owned Virtues and Flaws are rules.
 export function rollEffects(actor,item,key) {
   const automatic=Object.hasOwn(traits,key)?spellBonuses(actor,key):[],optional=new Map();
-  if(item?.type==="personality") automatic.push(...spellBonuses(actor,"personality"));
+  if(item?.type==="personality") automatic.push(...spellBonuses(actor,"personality"),...cordBonus(actor,"silver"));
+  else if(cordBonus(actor,"silver").length) optional.set("mental influence",{name:"Resist mental influence",effects:cordBonus(actor,"silver")});
+  if(item?.type==="ability"&&normalized(item.name)==="tracking") automatic.push(...spellBonuses(actor,"tracking"));
+  if(item?.type==="ability"&&normalized(item.name)==="hunt"&&spellSum(actor,"tracking"))
+    optional.set("tracking",{name:"Tracking the glowing trail",effects:spellBonuses(actor,"tracking")});
   if(item?.type==="ability"&&normalized(item.name)==="swim") automatic.push(...spellBonuses(actor,"swim"));
   if(item?.type==="ability"&&normalized(item.name)==="concentration") automatic.push(...spellBonuses(actor,"thought"));
   for(const [field,name] of Object.entries({strongest:"Strongest feature",investigate:"Investigation",despair:"Affected Personality Trait",thought:"Thought (except Concentration)",music:"Music",nature:"Forest",touch:"Sensitive touch",influence:"Influence",exertion:"Physical exertion"})){
@@ -132,11 +137,12 @@ export function condition(actor){
     (item.flags?.["arm4-atelier"]?.entry==="b0f99efe82e4932f" || normalized(item.name)==="enduring constitution"));
   const penalty=index=>Math.min(0,([0,0,-1,-3,-5,0][index]??0)+(enduring?1:0));
   const berserk=b<5&&f<5&&spellSum(actor,"berserk");
-  const wounds=berserk?0:penalty(b), fatigue=berserk?0:penalty(f);
+  const pain=actor.flags?.["arm4-atelier"]?.recovery?.pain??0;
+  const wounds=berserk?0:Math.min(penalty(b),liveBond(actor)?.pain??0)+penalty(pain), fatigue=berserk?0:penalty(f);
   const recovery=actor.flags?.["arm4-atelier"]?.recovery;
   const special=recovery?.body===b && (recovery.dead?"Fatal result":recovery.coma?"Coma":"");
   const twilight=actor.flags?.["arm4-atelier"]?.twilight;
-  const blocked=[actor.flags?.["arm4-atelier"]?.certamen?.duel&&"Certámen trance",twilight?.points>=24&&"Final Twilight",twilight?.out&&"Unconscious after magical botch",actor.system.decrepitude>=10 && "Died of old age",special,effectsOf(actor).find(e=>e.block)?.block,b===5 && body[b],f===5 && fatigueLevels[f]].filter(Boolean).join(" / ");
+  const blocked=[actor.flags?.["arm4-atelier"]?.lostFamiliar&&"Familiar lost",actor.flags?.["arm4-atelier"]?.certamen?.duel&&"Certámen trance",twilight?.points>=24&&"Final Twilight",twilight?.out&&"Unconscious after magical botch",actor.system.decrepitude>=10 && "Died of old age",special,pain>=5&&"Incapacitated by pain",effectsOf(actor).find(e=>e.block)?.block,b===5 && body[b],f===5 && fatigueLevels[f]].filter(Boolean).join(" / ");
   const summary=blocked ? blocked+" · No actions" :
     "Wounds "+wounds+" · Fatigue "+fatigue+" · Total "+(wounds+fatigue);
   return {wounds,fatigue,blocked,enduring,summary:summary+(enduring?" · Enduring Constitution":"")};
@@ -148,7 +154,7 @@ export function conditionEffects(actor,{action=true,effort=true,soak=false}={}){
   const effects=spellBonuses(actor,"penalty");
   if(localAura(actor).ill) effects.push({label:"Infernal illness",value:-1});
   const suffix=state.enduring?" (Enduring Constitution)":"";
-  if(effort && state.wounds) effects.push({label:body[actor.system.body]+suffix,value:state.wounds});
+  if(effort && state.wounds) effects.push({label:(actor.flags?.["arm4-atelier"]?.recovery?.pain?"Wounds and magical pain":body[actor.system.body])+suffix,value:state.wounds});
   if(state.fatigue) effects.push({label:fatigueLevels[actor.system.fatigue]+suffix,value:state.fatigue});
   return effects;
 }
@@ -368,7 +374,8 @@ export async function postCheck(actor,build) {
   const message=new Message({speaker:Message.getSpeaker({actor}),author:game.user.id,
     content:card.outerHTML,rolls,sound:rolls.length?CONFIG.sounds.dice:null,
     flags:card.casting && mode!=="blind"?{"arm4-atelier":{casting:card.casting}}:{}});
-  message.applyMode(mode);
+  if(card.secret)message.updateSource({whisper:[game.user.id]});
+  else message.applyMode(mode);
   const posted=await Message.create(message);
   if(!posted) throw new Error("Message cancelled. Actor unchanged.");
   return posted;

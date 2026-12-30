@@ -1,3 +1,5 @@
+import {saveProgress} from "./progress.mjs";
+import {experimentControls} from "./experiments.mjs";
 import {labState,labPlan,resolveLab,labSpell,labGrimoire,labScales,labVariant} from "./laboratory.mjs";
 import {resultCard} from "./rolls.mjs";
 import {techniques,forms} from "./layout.mjs";
@@ -43,6 +45,7 @@ export function laboratoryDialog(a,publish,library,others=[]){
  <label>Botch dice<input name="pool" type="number" min="0" max="240" value="1" required></label>
  <label title="Only one category of difference, page 69">Similar spell<select name="similar"></select></label>
  <label>Assistants<select name="helpers" multiple></select></label>
+ <label><input type="checkbox" name="ownText">Working from my own laboratory text</label>
  <label>Days missed<input type="number" name="days" min="0" value="0" required></label>
  <label title="Situational modifiers such as a relevant Affinity">Lab adjustment<input type="number" name="adjust" value="0" required></label>
  <div class="arm4-effects"></div>
@@ -52,6 +55,7 @@ export function laboratoryDialog(a,publish,library,others=[]){
  <details><summary>Manuscripts and seasonal record</summary><div class="log"></div></details>
  </form>`;
  const form=dlg.querySelector("form"),f=form.elements,submit=form.querySelector("[type=submit]");
+ const experiment=experimentControls(form,a);
  const info=form.querySelector(".arm4-effects"),err=form.querySelector(".arm4-blocked");
  const add=(field,label,value=label)=>field.add(new Option(label,String(value)));
  const selected=field=>Array.from(field.selectedOptions,x=>x.value);
@@ -64,7 +68,7 @@ export function laboratoryDialog(a,publish,library,others=[]){
  form.querySelector(".log").textContent=[...state.texts.map(t=>t.author+" · "+(t.obscured?"Obscured":"Readable")+" · "+t.spells.map(describe).join(", ")),
   ...state.history.map(h=>"#"+h.season+" · "+h.task+" · "+[...h.notes,...h.rolls].join(" · "))].join("\n\n")||"No seasons recorded.";
  add(f.project,"New design","");
- for(const p of state.projects) add(f.project,p.spells.map(s=>s.name).join(", ")+" · "+p.progress+" points",p.id);
+ for(const p of state.projects) add(f.project,(p.redo?"Reinvent · ":"")+p.spells.map(s=>s.name).join(", ")+" · "+p.progress+" points",p.id);
  add(f.similar,"None","");
  for(const i of known) add(f.similar,describe(i),i.id);
  others.forEach((h,i)=>{add(f.teacher,h.name,i);add(f.helpers,h.name,i);});
@@ -114,7 +118,7 @@ export function laboratoryDialog(a,publish,library,others=[]){
    titleText:design,technique:custom,art:custom,level:custom||general,range:design,duration:design,target:design,req:design,effect:design,ritual:design,
    author:trans,obscured:trans,authorInt:trans&&f.obscured.checked,code:trans,pool:trans,
    similar:known.length&&["invent","learn"].includes(task)&&spells.length<2,
-   helpers:others.length&&!copying&&task!=="train",adjust:!copying,days:true
+   helpers:others.length&&!copying&&task!=="train",adjust:!copying,ownText:task==="invent",days:true
   })) show(f[key],!!on);
   const hint=form.querySelector(".lab-hint");
   hint.textContent=task==="train"&&!others.length?"Requires a second owned magus with known spells.":task==="extract"?"Requires a Magic aura.":project?"Continuing the saved spell design.":variant?"Change the parameters to calculate a new level.":custom?"Enter the final level after applying the guidelines.":trans?"Choose one Hermetic spell. The storyguide supplies its true level.":"Ctrl-click to select multiple spells. Confirm access to any required copies.";
@@ -134,10 +138,12 @@ export function laboratoryDialog(a,publish,library,others=[]){
     }else s.description=f.effect.value;
     Object.assign(s,params,{requisites:f.req.value,effect:f.effect.value,ritual:f.ritual.checked?"Yes":"No"});
    }
-   const o={task,spells,project,days:f.days.valueAsNumber,adjust:copying?0:f.adjust.valueAsNumber,teacher:others[f.teacher.value],
+   const o={task,spells,project,ownText:f.ownText.checked,days:f.days.valueAsNumber,adjust:copying?0:f.adjust.valueAsNumber,teacher:others[f.teacher.value],
     helpers:f.helpers.disabled?[]:selected(f.helpers).map(k=>others[k]),similar:f.similar.disabled?"":f.similar.value,
     author:f.author.value.trim(),authorInt:f.authorInt.valueAsNumber,code:f.code.valueAsNumber,pool:f.pool.valueAsNumber,obscured:f.obscured.checked};
+   experiment(o,task==="invent"&&!state.projects.find(p=>p.id===project)?.redo);
    const plan=labPlan(a,o);
+   if(plan.ownText!=null){f.ownText.disabled=true;f.ownText.checked=plan.ownText;}
    info.textContent=plan.notes.join("\n");submit.disabled=false;return o;
   }catch(error){err.textContent=error.message;}
  }
@@ -145,6 +151,7 @@ export function laboratoryDialog(a,publish,library,others=[]){
   if(busy)return;
   if(ev.target!==f.confirmSeason) f.confirmSeason.checked=false;
   if(ev.target===f.task) resetSources();
+  if([f.task,f.project].includes(ev.target))f.ownText.checked=!!state.projects.find(p=>p.id===f.project.value)?.ownText;
   if([f.task,f.source].includes(ev.target)){
    f.search.value="";f.titleText.value="";f.req.value="";f.effect.value="";f.ritual.checked=false;
    for(const k of ["range","duration","target"]) f[k].selectedIndex=0;
@@ -171,9 +178,7 @@ export function laboratoryDialog(a,publish,library,others=[]){
     return card;
    });
    verify();
-   const created=out.items.length?await a.createEmbeddedDocuments("Item",out.items):[];
-   try{await a.update(out.patch);}
-   catch(error){if(created.length) await a.deleteEmbeddedDocuments("Item",created.map(i=>i.id));throw error;}
+   await saveProgress(a,out.newTheory?[...out.items,out.newTheory]:out.items,()=>a.update(out.patch));
    dlg.close();
   }catch(error){err.textContent=error.message;busy=false;submit.disabled=false;}
  };

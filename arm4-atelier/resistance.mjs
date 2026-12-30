@@ -1,7 +1,8 @@
+import {liveBond,bondPartner,bondHas,bondRange,cordBonus} from "./bond-state.mjs";
 import {charmResistance} from "./device-state.mjs";
 import {twDefect} from "./twilight.mjs";
 import {spellSum} from "./spell-state.mjs";
-import {appliesTo} from "./targets.mjs";
+import {appliesTo,linkedCast} from "./targets.mjs";
 import {spellRule,effectControls,resolveEffect,appendEffect,spellSnapshot,naturalSpec} from "./spell-effects.mjs";
 import {auraEffect,auraPool,localAura,realms,realmItem} from "./aura.mjs";
 import {forms,traits} from "./layout.mjs";
@@ -93,6 +94,7 @@ export function resistanceBase(actor,o){
   const add=(label,value)=>parts.push({label,value});
   const natural=o.kind==="natural";
   if(natural){
+    if(o.form==="Mentem"||o.mental) parts.push(...cordBonus(actor,"silver"));
     if(o.trait){
       if(!Object.hasOwn(traits,o.trait)) throw new Error("Unknown Characteristic.");
       add(traits[o.trait],actor.system.traits[o.trait].score);
@@ -122,6 +124,18 @@ export function resistanceBase(actor,o){
       if(innate(actor)||!shared.bonus||!shared.guests.includes(actor.id)) throw new Error("Shared Parma unavailable.");
       add("Shared Parma",shared.bonus);
       add("Protector’s "+o.form,formBonus(o.provider,o.form));
+    }
+    const bond=liveBond(actor),partner=bond&&bondPartner(actor);
+    const shared=bond&&bondHas(bond,"Shared Protection")&&bondRange(bond,"positive");
+    if(actor.type==="familiar"||shared){
+      const animal=actor.type==="familiar"?actor:partner;
+      const magus=actor.type==="magus"?actor:partner;
+      const resistance=animal?.system.resistance??bond?.resistance??0;
+      const art=magus?formBonus(magus,o.form):bond?.forms?.[o.form]??0;
+      const inherited=art+(shared&&magus&&!o.victory?parmaState(magus).bonus:0);
+      const best=Math.max(resistance,inherited);
+      if(best>parts.reduce((sum,p)=>sum+p.value,0))
+        parts.splice(0,parts.length,{label:best===resistance?"Familiar resistance":"Familiar bond · "+o.form,value:best});
     }
     const charm=charmResistance(actor);
     if(charm>0 && (!parts.length || charm>parts.reduce((sum,p)=>sum+p.value,0)+auraEffect(actor,o.power??"Magic").modifier))
@@ -238,8 +252,10 @@ export function resistanceDialog(actor,publish,history=recentMagic(actor),others
   }
   function update(e){
     if(e?.target===f.incoming) loadSpell();
-    f.kind.disabled=!!incoming()?.potion&&!immune;
-    if(f.kind.disabled) f.kind.value="magic";
+    const linked=linkedCast(incoming(),actor);
+    f.kind.disabled=(!!incoming()?.potion||!!linked)&&!immune;
+    if(f.kind.disabled) f.kind.value=linked?"indirect":"magic";
+    if(linked)form.querySelector("small").textContent="Linked Targets · Partner already affected.";
     const natural=!immune && f.kind.value==="natural",magic=!immune && ["magic","vision"].includes(f.kind.value);
     const faith=!immune && f.kind.value==="faith";
     if(e?.target===f.kind){
@@ -268,7 +284,9 @@ export function resistanceDialog(actor,publish,history=recentMagic(actor),others
     if(f.kind.value==="miracle") form.querySelector(".arm4-effects").textContent="Miracles allow no Magic Resistance roll.";
     if(faith) form.querySelector(".arm4-effects").textContent="Simple die ≤ Faith + relic points · Includes beneficial magic.";
     const submit=form.querySelector("[type=submit]");
-    submit.disabled=faith && f.faith.valueAsNumber+f.relic.valueAsNumber<1;
+    const secret=apply&&incoming()?.spellName==="Circular Ward Against Demons"&&f.effectMode.value==="Printed"&&globalThis.game?.user&&!game.user.isGM;
+    if(secret)form.querySelector(".arm4-effects").textContent="The storyguide resolves this secret roll.";
+    submit.disabled=!!secret||faith && f.faith.valueAsNumber+f.relic.valueAsNumber<1;
     submit.textContent=apply?"Resolve effect":faith?"Roll Faith":parts?"Roll resistance":f.kind.value==="endFaith"?"End immunity":"Report";
   }
   loadSpell();update();form.oninput=update;

@@ -60,7 +60,7 @@ export const definitions = {
     label:"Armor",plural:"Armor",tab:"gear",summary:["protection","load","equipped"],
     sections:{"Outfitting":{material:text("Material"),coverage:choice("Coverage",["Hauberk","Half","Full","Other"]),
       equipped,protection:number("Base Protection",0),load,cost,perception:number("Perception Modifier"),
-      reinforcement:number("Reinforcement",0),cuirass:yesNo("Reduce to cuirass"),helmet:yesNo("Helmet worn"),
+      protectionLoss:number("Protection damage",0),reinforcement:number("Reinforcement",0),cuirass:yesNo("Reduce to cuirass"),helmet:yesNo("Helmet worn"),
       combatEncumbrance:number("Combat Encumbrance"),improvements:long("Improvements")},
       "Enchantment · additional bonus":{enchantment:choice("Power",realms),protectionBonus:number("Protection bonus",0)}}
   },

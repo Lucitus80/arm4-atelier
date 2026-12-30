@@ -1,3 +1,4 @@
+import {cordBonus} from "./bond-state.mjs";
 import {spellSum,spellBonuses} from "./spell-state.mjs";
 import {body,fatigue as fatigueLevels} from "./layout.mjs";
 import {resolveCheck,rollEffects,condition,conditionEffects,resultCard} from "./rolls.mjs";
@@ -25,6 +26,7 @@ function due(s){
 export function recoverySummary(s){
   if(s.dead) return "Fatal result · Storyguide review required";
   const parts=[];
+  if(s.pain)parts.push("Pain "+s.pain+" · "+(minutes[s.pain]-(s.painRest??0))+" min to recover one level");
   if(s.fatigue>s.sick) parts.push((minutes[s.fatigue]-s.rest)+" min quiet rest to "+fatigueLevels[s.fatigue-1]);
   else if(s.sick) parts.push("Disease recovery required");
   if(s.coma) parts.push("Coma");
@@ -38,7 +40,7 @@ export function recoverySummary(s){
 function actions(s,actor){
   if(actor.flags?.["arm4-atelier"]?.certamen?.duel||s.dead||spellSum(actor,"noRecovery")) return [];
   const list=[];
-  if(s.fatigue>s.sick) list.push(["rest","Recover Fatigue"]);
+  if(s.fatigue>s.sick||s.pain) list.push(["rest",s.pain?"Recover Fatigue and pain":"Recover Fatigue"]);
   if(spellSum(actor,"restore")||s.body<=spellSum(actor,"permanentLoss")&&!s.crisis&&s.body<5) return list;
   if(s.crisis) list.push(["crisis","Catastrophe"]);
   else if(s.body){
@@ -68,6 +70,7 @@ export async function recover(actor,o,d10){
   if(action==="rest"){
     if(o.kind==="night"){
       s.fatigue=s.sick;s.rest=0;
+      if(s.pain){s.pain=0;s.painRest=0;}
       notes.push("Good meal and full night's sleep");
     }else{
       if(!Number.isSafeInteger(o.time)||o.time<1) throw new Error("Enter whole minutes.");
@@ -76,7 +79,13 @@ export async function recover(actor,o,d10){
         const r=await roll("Fatigue recovery","Simple",[...stamina,...conditionEffects(actor,{effort:false}),...mod],9);
         if(r.success) credit*=2;
       }
-      s.rest+=credit/(spellSum(actor,"slowRecovery")?2:1);
+      credit/=spellSum(actor,"slowRecovery")?2:1;
+      if(s.pain){
+        s.painRest=(s.painRest??0)+credit;
+        while(s.pain&&s.painRest>=minutes[s.pain])s.painRest-=minutes[s.pain--];
+        if(!s.pain)s.painRest=0;
+      }
+      s.rest+=credit;
       while(s.fatigue>s.sick && s.rest>=minutes[s.fatigue]){
         s.rest-=minutes[s.fatigue--];
       }
@@ -111,7 +120,7 @@ export async function recover(actor,o,d10){
     }else notes.push("Treatment unsuccessful");
   }else{
     const bonuses=[...stamina,number("Medical care",s.aid),...conditionEffects(actor,{effort:false}),...mod];
-    bonuses.push(...spellBonuses(actor,"healing"));
+    bonuses.push(...spellBonuses(actor,"healing"),...cordBonus(actor,"bronze"));
     if(s.coma) bonuses.push(number("Coma",-2));
     if(action==="critical" && s.decline) bonuses.push(number("Deterioration",-s.decline));
     if(action!=="crisis") bonuses.push(...(rollEffects(actor,null,"sta").optional.get("wound recovery")?.effects??[]));
@@ -199,7 +208,7 @@ export function recoveryDialog(actor,publish){
     f.elapsed.previousElementSibling.textContent=days?"Days of care":"Elapsed minutes";
     show(f.fast,fast);
     if(!event || [f.task,f.kind].includes(event.target)){
-      f.elapsed.value=Math.ceil((days?due(s)-s.days:(minutes[s.fatigue]-s.rest)*(f.kind.value==="active"?2:1))*(spellSum(actor,"slowRecovery")?2:1));
+      f.elapsed.value=Math.ceil((days?due(s)-s.days:(s.fatigue>s.sick?minutes[s.fatigue]-s.rest:minutes[s.pain]-(s.painRest??0))*(f.kind.value==="active"?2:1))*(spellSum(actor,"slowRecovery")?2:1));
     }
     show(f.self,aid && !condition(actor).blocked);
     for(const input of [f.method,f.intelligence,f.skill,f.stress]) show(input,aid);

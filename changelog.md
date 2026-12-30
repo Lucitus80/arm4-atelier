@@ -2,6 +2,67 @@
 
 This file tracks every released version of arm4-atelier, newest first. Add one entry for each release, including patch releases. The separate ars-magica-4e prototype has its own history.
 
+## 0.4.19 — Hermetic Magic review
+
+- Reviewed Chapter III, pp. 64–79. Added similar formulaic spells, one-minute contemplation, interruption checks and pre-cast checks for unseen targets and ritual-only effects.
+- Recorded sustained spells on the caster. Added distraction checks, mastery, failure, botch consequences and selection of the spell maintained during another cast.
+- Applied Art affinities to casting and applicable laboratory totals. Added Hermetic casting restrictions, chaotic outcomes, life-linked costs, addiction checks and pain recovery.
+- This release also includes the local milestones from 0.4.11 through 0.4.18. See their individual entries for laboratory activities, familiars, apprentices, books, advancement and extended spell effects.
+
+## 0.4.18 — Extended spell effects
+
+- Reviewed the core spell descriptions on pp. 107–160. Expanded dedicated handling from 184 to 318 spells and added specific storyguide prompts for the other 38. Updated the [spell index](Spell-effects.md).
+- Added conditional rolls, limits, repeated damage and events that end ongoing effects. Connected casting, breathing, tracking and disease relief to the character's current effects.
+- Added leather armor damage, confirmed collection of existing vis, investigation shells on enchanted devices and a private GM roll for the demon ward.
+
+## 0.4.17 — Advanced laboratory work
+
+- Added a laboratory text archive, legible copies, private notes, decoding retries and foreign reproduction with original author scores and matching checks.
+- Added combined investments, lesser devices and potion batches with seasonal vis limits, one shared experiment and a single experience award.
+- Applied assistants and days away to devices and investigations. Added device seasons to the laboratory history and an interrupted reading option for books.
+- Extended automated coverage for archives, legacy records, translation botches, shared seasons, interruptions and browser workflows.
+
+## 0.4.16 — Advancement
+
+- Added separate story awards with eligibility, spending limits, roleplaying XP, Fast Learner and an annual summer award.
+- Added practice rolls, botches, spell mastery, daily exposure and outside teaching. Applied score changes, carried XP and recorded independent apprentice service.
+- Added full-season checks to studies and lessons. Added automatic Magic Theory XP to eligible laboratory work, including multi-season projects and experiments, with exclusions for personal lab texts.
+- Expanded browser and rule tests for awards, score changes, mastery, service, laboratory exceptions and experiment results.
+
+## 0.4.15 — Books & Arcane Studies
+
+- Added actor libraries, manuscripts and seasonal reading, writing and copying for summae, libri quaestionum and tractatus. Added access to other editable actors' libraries and matching Knowledge texts for Lectio.
+- Applied XP, score limits, spell prerequisites, author and reader modifiers and Twilight writing limits. Tracked single-use texts across copies.
+- Added Art and Magic Theory study with raw vis, helper checks, aura and die modifiers, stock deductions, botches and Twilight intensity.
+- Integrated seasonal logs and independent apprentice service. Added rulebook examples and browser checks.
+
+## 0.4.14 — Apprentices
+
+- Added seasonal searches with Perception, botch consequences and optional starting age, plus Gift and teaching qualifications.
+- Added Training, Lectio, Disputatio and multi-spell instruction on linked Magus sheets with automatic XP, score and item updates.
+- Tracked service, laboratory assistance, missed yearly teaching, transfers and early or fifteen-year completion. Added a playable pupil to the local preview.
+
+## 0.4.13 — Familiars
+
+- Added a Familiar actor, linked character sheets and a four-season bond with Vim costs, experimentation, separate point budgets and re-tempering.
+- Added all 29 printed bond qualities, custom qualities, power attunement and exchange of Characteristics, Arts and items.
+- Connected cord ranges to magical botch dice, Personality Traits, resistance, Soak, healing and deprivation. Added active powers, shared senses, transfers and sympathetic checks.
+- Added a four-role preview, character export schema, a sample familiar and automated tests. No standalone GitHub release.
+
+## 0.4.12 — Longevity Potions
+
+- Added personal and joint Intellego Corpus research, age-based vis payments, optional extra vis and experimentation.
+- Added recipient-specific lab texts, replacement batches and reinvention of flawed experimental potions.
+- Connected active protection to aging, separate Age Quickly checks, permanent sterility and automatic Twilight milestones.
+- Includes the Arcane Experimentation changes from 0.4.11, which was skipped as a standalone release.
+
+## 0.4.11 — Arcane Experimentation
+
+- Added optional seasonal experimentation to spell invention, device creation, investment, potion brewing and enchantment investigation.
+- Added the extraordinary results chart, exceptional risk, Magic aura botch dice, repeated results, Inventive Genius and Creative Block.
+- Connected discoveries to XP, explosions to Soak and wounds, item protection to experimental investigation and direct Twilight entry to the control queue.
+- Preserved project outcomes, original Magic Theory for reinvention, spent vis and flawed powers. Added an experiment record and automated tests.
+
 ## 0.4.10 — Laboratory Activities
 
 - Added seasonal invention, variant calculations, readable copies and teacher-led training to Hermetic Arts. Finished spells enter the Grimoire without transferred mastery.

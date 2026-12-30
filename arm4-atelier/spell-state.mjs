@@ -1,5 +1,6 @@
 // Actor-local consequences. Derived bonuses leave the original scores untouched.
 export const spellState=actor=>actor.flags?.["arm4-atelier"]?.spellState??{active:[],resolved:[]};
+export const sustainedSpells=actor=>actor.flags?.["arm4-atelier"]?.sustained??[];
 export function effectsOf(actor){
   const list=spellState(actor).active;
   return list.filter(e=>!e.id||!list.some(s=>s.suppresses===e.id));
@@ -23,7 +24,7 @@ export function expireEffects(actor,trigger,id){
       trigger==="Sun"?e.duration==="Sun":
       trigger==="Season"?["Season","Year"].includes(e.duration):
       trigger==="New moon"||trigger==="Full moon"?e.duration==="Moon":
-      trigger===e.duration;
+      e.ends?.includes(trigger)||trigger===e.duration;
     if(!hasEvent){active.push(e);continue;}
     if(trigger==="Season"&&e.duration==="Year"&&(e.seasons=(e.seasons??4)-1)>0){active.push(e);continue;}
     if(trigger==="New moon"||trigger==="Full moon"){
